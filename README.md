@@ -12,6 +12,8 @@ The project also includes `architecture.md`, `requirements.md`, and `docs/IMPLEM
 
 The audit engine is not implemented in this milestone. There is no repository ingestion, scanner execution, PostgreSQL persistence, worker, sandbox, agent runtime, patch application, verification engine, MCP server, authentication, or live finding data. The dashboard-style content is explicitly labeled concept/sample data and must not be treated as a live audit.
 
+The managed Webdev project is checkpointed and its static build is configured to output `dist/`. The supplied GitHub checkout also contains the complete implementation in local commit `057eca4`; no force-push was attempted when the environment rejected the push remote as non-fast-forward.
+
 ## Run locally
 
 ```bash

@@ -53,3 +53,7 @@ Validation completed:
 ## Next recommended vertical slice
 
 Implement the CLI/backend evidence contract from the CTO spec before connecting dashboard data. The next product milestone should ingest a pinned local repository, run at least two deterministic scanners, persist normalized findings, and expose a truthful JSON report.
+
+## Delivery note
+
+The managed Webdev project was committed and pushed to its canonical remote, and the production build declaration now points to `dist/`. The supplied GitHub checkout contains the same implementation in local commit `057eca4`; its fetch remote remains the user-provided GitHub URL, but the execution environment rewrote the push remote to the managed project and rejected the push as non-fast-forward. No force-push was attempted.
