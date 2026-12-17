@@ -40,4 +40,8 @@ For each material finding, report:
 - **Reproduction and verification:** exact attempts and pass/fail/incomplete results; never infer a pass.
 - **Limits and next step:** what was not checked and what would be needed next.
 
+## Example fixtures
+
+Examples under `tests/fixtures/` are synthetic expected-report scenarios, not findings, scanner output, or execution evidence from a real repository. In particular, the reproduced example is hypothetical and must never be copied into an audit as an observed test result. Only actual authorized tool results can support a real finding's status.
+
 If no actionable issue is supported, say so plainly. Do not promise exhaustive coverage or describe the skill itself as an implemented audit engine.

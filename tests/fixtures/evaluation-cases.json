@@ -1,0 +1,81 @@
+{
+  "fixture_kind": "synthetic-evaluation-examples",
+  "disclaimer": "Illustrative expected reports only. None of these findings, scanner outputs, or reproduction results were observed or executed during this task. Never present fixture content as evidence from a real audit.",
+  "cases": [
+    {
+      "id": "static-path-candidate",
+      "scenario": "A scanner flags a potentially unsafe path construction, but no runtime reproduction is available.",
+      "expected_status": "static_only",
+      "report": {
+        "status": "static_only",
+        "title": "Potential unsafe path construction",
+        "location": "src/download.py:18",
+        "detection_method": "Synthetic Semgrep-like static finding; no scanner was run.",
+        "evidence": [
+          {
+            "type": "scanner_finding",
+            "origin": "synthetic_fixture",
+            "summary": "Illustrative rule match on a user-controlled path join.",
+            "observed_in_fixture": false
+          }
+        ],
+        "reproduction_status": "not_attempted",
+        "verification_status": "not_attempted",
+        "limitations": [
+          "Static signal only; runtime exploitability was not demonstrated.",
+          "Synthetic example, not a finding from a scanned repository."
+        ]
+      }
+    },
+    {
+      "id": "weak-null-check-suspicion",
+      "scenario": "A reviewer has a plausible concern but no deterministic signal or confirming trace.",
+      "expected_status": "unconfirmed",
+      "report": {
+        "status": "unconfirmed",
+        "title": "Possible missing null handling",
+        "location": "src/profile.js:42",
+        "detection_method": "Synthetic manual-review hypothesis; no test or scanner was run.",
+        "evidence": [
+          {
+            "type": "source_excerpt",
+            "origin": "synthetic_fixture",
+            "summary": "Illustrative call site may receive an absent profile value; caller contract is unknown.",
+            "observed_in_fixture": false
+          }
+        ],
+        "reproduction_status": "not_attempted",
+        "verification_status": "not_attempted",
+        "limitations": [
+          "Relevant caller contract and input preconditions are unknown.",
+          "No failure was executed or observed; obtain caller context or a focused test."
+        ]
+      }
+    },
+    {
+      "id": "expected-reproduction-example",
+      "scenario": "Illustrates the status only in a hypothetical audit where the specified baseline failure was actually observed.",
+      "expected_status": "reproduced",
+      "report": {
+        "status": "reproduced",
+        "title": "Empty identifier triggers the documented validation failure",
+        "location": "tests/test_identifier.py::test_empty_identifier",
+        "detection_method": "Hypothetical focused baseline test result; the command was not executed for this fixture.",
+        "evidence": [
+          {
+            "type": "test_output",
+            "origin": "synthetic_fixture",
+            "summary": "Example expected evidence: baseline test exits non-zero with the specified validation assertion.",
+            "observed_in_fixture": false
+          }
+        ],
+        "reproduction_status": "reproduced_in_hypothetical_scenario",
+        "verification_status": "not_attempted",
+        "limitations": [
+          "The reproduction scenario is illustrative; this repository did not run that test.",
+          "No patch or after-patch regression check is represented; this is not verified."
+        ]
+      }
+    }
+  ]
+}

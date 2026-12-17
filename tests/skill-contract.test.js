@@ -10,6 +10,7 @@ const [skill, website, readme] = await Promise.all([
   read('src/main.js'),
   read('README.md'),
 ]);
+const evaluationFixtures = JSON.parse(await read('tests/fixtures/evaluation-cases.json'));
 
 test('skill metadata and evidence states are present', () => {
   assert.match(skill, /^name: sentinel-auditor$/m);
@@ -31,4 +32,25 @@ test('website and README use the repository-local skill path, not an unpublished
   assert.match(website, /This website explains the skill; it does not run audits/i);
   assert.ok(readme.includes('skills/sentinel-auditor'));
   assert.doesNotMatch(website, /npx skills add sentinel-auditor/);
+});
+
+test('synthetic evaluation reports cover distinct evidence statuses without claiming observed evidence', () => {
+  assert.match(evaluationFixtures.disclaimer, /were observed or executed/i);
+  assert.match(evaluationFixtures.disclaimer, /never present fixture content as evidence/i);
+  assert.deepEqual(
+    evaluationFixtures.cases.map(({ expected_status }) => expected_status),
+    ['static_only', 'unconfirmed', 'reproduced'],
+  );
+
+  for (const { expected_status, report } of evaluationFixtures.cases) {
+    assert.equal(report.status, expected_status);
+    assert.ok(report.title && report.location && report.detection_method);
+    assert.ok(report.evidence.length > 0);
+    assert.ok(report.limitations.length > 0);
+    assert.ok(report.evidence.every((item) => item.observed_in_fixture === false));
+  }
+
+  const reproduced = evaluationFixtures.cases.find(({ expected_status }) => expected_status === 'reproduced').report;
+  assert.equal(reproduced.reproduction_status, 'reproduced_in_hypothetical_scenario');
+  assert.equal(reproduced.verification_status, 'not_attempted');
 });

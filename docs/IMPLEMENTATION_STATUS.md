@@ -106,6 +106,26 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 
 **Not checked:** Browser-based visual/clipboard testing was not repeated; there is no automated browser interaction suite. No audit engine or scanner was added.
 
+## Task 4 — synthetic status evaluation fixtures
+
+**Status:** complete
+
+**Acceptance criteria:** Add safe, non-executing examples for `static_only`, `unconfirmed`, and `reproduced`; include expected report fields, evidence, and limitations; test mappings without treating fixture content as real evidence.
+
+**Implemented:**
+
+- Added `tests/fixtures/evaluation-cases.json` with three synthetic expected reports and an explicit disclaimer. The reproduced case is a hypothetical scenario only; no target test was run.
+- Extended the skill instructions and README to say fixture data is not real audit evidence.
+- Added a contract test validating all three mappings, required report evidence/limitations, and the fixture-only disclaimer.
+
+**Validation performed:**
+
+- `npm test` — passed, 4 tests. An initial assertion did not match the disclaimer's wording; it was corrected and the full test suite then passed.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Not checked:** No repository code or fixture code was executed; no scanner or audit engine exists. The examples are illustrative, not evidence from real audits.
+
 ## Next defined skill task
 
-Add a small, non-executing evaluation fixture set and expected reports to exercise Sentinel's distinctions among `static_only`, `unconfirmed`, and `reproduced`. Use synthetic safe examples and schema/contract assertions only; do not execute untrusted fixture code. Acceptance: fixtures map to explicit expected statuses, report examples include evidence and limitations, tests verify those mappings, and docs record exact results. Keep this independent of a backend, scanner service, or fullstack app.
+Add a versioned, tool-agnostic JSON Schema for a single finding report and validate the synthetic reports against it. Keep `status`, `severity`, `confidence`, `reproduction_status`, and `verification_status` distinct; require location, method, evidence, and limitations; reject a `verified` claim when required verification evidence is missing. Acceptance: schema-valid examples pass, malformed/overclaimed examples fail, `npm test` covers both, and docs describe the contract without claiming an audit engine exists.
