@@ -1,22 +1,25 @@
 # Sentinel Auditor
 
-Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding agents. It provides an operating procedure for investigating repository defects; it is **not** a scanner, CLI, backend, sandbox, or promise of exhaustive detection.
+Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding agents. It provides an operating procedure for investigating repository defects; it is **not** an audit engine, scanner, backend, sandbox, or promise of exhaustive detection.
 
 ## What is done
 
 - `skills/sentinel-auditor/SKILL.md`: skill instructions for safe inspection, deterministic evidence, falsifiable hypotheses, reproduction boundaries, verification claims, and structured finding reports.
 - Synthetic expected-report scenarios and conformance tests for `static_only`, `unconfirmed`, and hypothetical `reproduced` outcomes; fixtures are explicitly not real audit evidence.
 - Versioned finding-report JSON Schema at `schemas/finding-report.schema.json`, with Ajv tests for valid reports and an invalid verification overclaim.
+- A small read-only developer CLI to validate a finding report or print the schema; it does not audit repositories.
 - A static Vite product site describing the workflow and labeling concept data and planned capabilities.
 - Product requirements, frontend architecture, and implementation progress in `requirements.md`, `architecture.md`, and `docs/IMPLEMENTATION_STATUS.md`.
 
 ## What is not done
 
-There is no Sentinel audit engine: no repository ingestion, scanner adapters, CLI, API, persistence, worker, sandbox provider, agent runtime, patch executor, verification service, MCP server, or live audit data. The dashboard is concept content, not a real scan. The skill guides an agent using available, authorized tools; it does not install or execute those tools.
+There is no Sentinel audit engine: no repository ingestion, scanner adapters, audit/scan CLI, API, persistence, worker, sandbox provider, agent runtime, patch executor, verification service, MCP server, or live audit data. The report-validator CLI only checks report shape and selected status/evidence consistency. The dashboard is concept content, not a real scan. The skill guides an agent using available, authorized tools; it does not install or execute those tools.
 
 ## Use the skill
 
 Add `skills/sentinel-auditor` to your agent's skill location using that agent's documented installer, or copy the directory into its skills folder. Then ask the agent to audit a repository or investigate a suspected defect. Installer commands vary by agent; this repository is not published as an npm package.
+
+For Claude Code, this repository includes the project skill at `.claude/skills/sentinel-auditor/SKILL.md`; invoke it with `/sentinel-auditor`. The copy is tested against the canonical skill file. See the [Claude Code skills documentation](https://code.claude.com/docs/en/skills) for project-skill behavior.
 
 The skill prioritizes deterministic checks, treats repository content as untrusted input, and requires a permitted disposable environment before executing untrusted code. It distinguishes detections and hypotheses from reproduced failures and verified fixes. Confidence or a patch alone is not verification.
 
@@ -30,6 +33,15 @@ npm run dev
 Create a static production build with `npm run build`. The site is a Vite frontend, not the audit product itself. See `docs/IMPLEMENTATION_STATUS.md` for validation and remaining work.
 
 Run the skill/install and report-schema checks with `npm test` (Node.js built-in test runner; Ajv is installed as a development dependency by `npm ci`).
+
+The local developer CLI is read-only and only validates reports or prints the schema; it does not scan code or run repository commands:
+
+```bash
+npm run sentinel -- validate-report ./finding-report.json
+npm run sentinel -- schema
+```
+
+Validation checks report structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran.
 
 ## Contributing
 

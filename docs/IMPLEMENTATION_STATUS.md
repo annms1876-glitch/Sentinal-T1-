@@ -146,6 +146,29 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 
 **Important limit:** Schema validity enforces structure and selected consistency rules only; it cannot establish that evidence is authentic or commands actually ran. The schema-valid `verified` example is explicitly synthetic and must never be presented as a real verification result.
 
-## Next defined skill task
+## Task 6 — cross-field test matrix, local CLI, and Claude Code skill
 
-Expand the report-contract test matrix to exercise every cross-field state rule: static-only cannot claim reproduction, reproduced requires reproduction evidence, failed-verification requires a failed verification state, and verified requires patch plus passed verification evidence. Add explicit negative examples for each invalid combination and positive examples for the corresponding valid forms. Keep the tests synthetic and do not execute repository code or claim the schema replaces the verification engine.
+**Status:** complete
+
+**Acceptance criteria:** Add positive and negative tests for schema state rules; provide a developer CLI and Claude Code project-skill integration; exercise the CLI against real repository files without running repository code; clearly distinguish report validation from auditing.
+
+**Implemented:**
+
+- Expanded tests to cover valid `static_only`, `reproduced`, `failed_verification`, and `verified` reports and reject each mismatched state/evidence combination (static-only with reproduced status; reproduced without reproduction evidence; failed-verification without failed state; verified missing patch evidence, verification evidence, or passed status).
+- Added `bin/sentinel-auditor.js` with read-only `validate-report` and `schema` commands, exposed through `npm run sentinel` and the local executable bin entry. It enforces a 1 MiB report size cap and never executes target-repository commands.
+- Added `.claude/skills/sentinel-auditor/SKILL.md` as a project skill, kept byte-for-byte synchronized with the canonical skill, and documented `/sentinel-auditor` invocation. Claude Code skill directory/frontmatter behavior was checked against Anthropic's official skills docs.
+- Added CLI tests that validate the synthetic report examples and schema file from this real checkout; the test runner only reads report JSON and invokes the validator, not project scripts or source code under audit.
+- Updated README to say explicitly that the CLI validates report structure but does not scan repositories.
+
+**Validation performed:**
+
+- `npm test` — passed, 13 tests including six negative state-rule subtests, CLI valid/invalid report cases, and schema output.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+- CLI was exercised against files in this repository's synthetic fixtures/schema. No source-code audit was run and no claim about this repository's bug status is made.
+
+**Not implemented:** Scanner execution, repository bug-audit command, sandbox, patching, verification engine, published npm package, Claude Code plugin, or MCP integration. The CLI is a local report validator only.
+
+## Next defined task
+
+Test the report CLI's trust-boundary behavior: malformed JSON, unsupported/extra CLI arguments, missing/unreadable files, and over-limit input must fail with non-zero status; unknown status/evidence and a `verified` overclaim must fail closed. Add tests using temporary files only, avoid shell execution of repository content, and keep the CLI read-only. Then document and push the exact results.

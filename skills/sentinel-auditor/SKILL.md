@@ -42,6 +42,8 @@ For each material finding, report:
 
 When emitting machine-readable reports, follow `schemas/finding-report.schema.json`. Schema validation checks structure and selected status/evidence consistency only; it does not authenticate evidence or prove that a command, patch, or verification gate actually ran.
 
+If the local Sentinel CLI is available, validate a completed report with `sentinel-auditor validate-report <report.json>` (or `npm run sentinel -- validate-report <report.json>` from this repository). This command reads only the explicitly named JSON report; it does not inspect or execute the target repository. Do not describe it as a scanner or bug-finding command.
+
 ## Example fixtures
 
 Examples under `tests/fixtures/` are synthetic expected-report scenarios, not findings, scanner output, or execution evidence from a real repository. In particular, the reproduced example is hypothetical and must never be copied into an audit as an observed test result. Only actual authorized tool results can support a real finding's status.

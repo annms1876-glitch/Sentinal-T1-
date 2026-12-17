@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
+const repoPath = fileURLToPath(root);
+const cliPath = fileURLToPath(new URL('../bin/sentinel-auditor.js', import.meta.url));
 
-const [skill, website, readme] = await Promise.all([
+const [skill, claudeSkill, website, readme] = await Promise.all([
   read('skills/sentinel-auditor/SKILL.md'),
+  read('.claude/skills/sentinel-auditor/SKILL.md'),
   read('src/main.js'),
   read('README.md'),
 ]);
@@ -24,6 +31,7 @@ test('skill metadata and evidence states are present', () => {
 });
 
 test('skill preserves repository safety boundaries', () => {
+  assert.equal(claudeSkill, skill);
   assert.match(skill, /untrusted data/i);
   assert.match(skill, /permitted disposable sandbox/i);
   assert.match(skill, /Do not edit, commit, push/i);
@@ -74,5 +82,63 @@ test('finding schema accepts consistent examples and rejects a verified overclai
     assert.equal(report.example_only, true);
     assert.equal(validateFindingReport(report), false);
     assert.ok(validateFindingReport.errors.length > 0);
+  }
+});
+
+test('finding schema enforces all cross-field status rules', async (t) => {
+  const staticOnly = schemaCases.valid.find((report) => report.status === 'static_only');
+  const verified = schemaCases.valid.find((report) => report.status === 'verified');
+  const reproduced = structuredClone(staticOnly);
+  reproduced.status = 'reproduced';
+  reproduced.reproduction_status = 'reproduced';
+  reproduced.evidence[0].type = 'reproduction_test';
+
+  const failedVerification = structuredClone(staticOnly);
+  failedVerification.status = 'failed_verification';
+  failedVerification.verification_status = 'failed';
+
+  for (const report of [staticOnly, reproduced, failedVerification, verified]) {
+    assert.equal(validateFindingReport(report), true, JSON.stringify(validateFindingReport.errors));
+  }
+
+  const invalidCases = [
+    ['static-only status claiming reproduction', () => ({ ...structuredClone(staticOnly), reproduction_status: 'reproduced' })],
+    ['reproduced status without reproduction evidence', () => ({ ...structuredClone(reproduced), evidence: structuredClone(staticOnly.evidence) })],
+    ['failed-verification status with a non-failed verification state', () => ({ ...structuredClone(failedVerification), verification_status: 'passed' })],
+    ['verified report missing patch evidence', () => ({ ...structuredClone(verified), evidence: verified.evidence.filter((item) => item.type !== 'patch_diff') })],
+    ['verified report missing verification evidence', () => ({ ...structuredClone(verified), evidence: verified.evidence.filter((item) => item.type !== 'verification_result') })],
+    ['verified report with incomplete verification state', () => ({ ...structuredClone(verified), verification_status: 'incomplete' })],
+  ];
+
+  for (const [description, makeReport] of invalidCases) {
+    await t.test(description, () => {
+      assert.equal(validateFindingReport(makeReport()), false);
+      assert.ok(validateFindingReport.errors.length > 0);
+    });
+  }
+});
+
+test('developer CLI validates reports and prints the schema without executing repository code', async () => {
+  const tempDir = await mkdtemp(path.join(tmpdir(), 'sentinel-cli-'));
+  try {
+    const validPath = path.join(tempDir, 'valid.json');
+    const invalidPath = path.join(tempDir, 'overclaim.json');
+    await writeFile(validPath, JSON.stringify(schemaCases.valid[0]));
+    await writeFile(invalidPath, JSON.stringify(schemaCases.invalid_overclaims[0]));
+
+    const valid = spawnSync(process.execPath, [cliPath, 'validate-report', validPath], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.match(valid.stdout, /Valid finding report/);
+    assert.match(valid.stdout, /not established/i);
+
+    const invalid = spawnSync(process.execPath, [cliPath, 'validate-report', invalidPath], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /Invalid finding report/);
+
+    const schema = spawnSync(process.execPath, [cliPath, 'schema'], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(schema.status, 0, schema.stderr);
+    assert.equal(JSON.parse(schema.stdout).$schema, 'https://json-schema.org/draft/2020-12/schema');
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
   }
 });
