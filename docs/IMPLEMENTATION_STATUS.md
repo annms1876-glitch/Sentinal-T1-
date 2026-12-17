@@ -299,3 +299,25 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 - This task validates ZIP metadata only; it is not yet connected to an upload endpoint or repository ingestion flow.
 - The validator relies on `python3` and the standard-library `zipfile` module being available.
 - Remote Git/SSRF defenses, Gitleaks, OSV-Scanner, and Trivy remain next Phase 2 tasks.
+
+## Task 12 — Git URL SSRF preflight
+
+**Status:** tested
+
+**Implemented:**
+
+- Added `validate-git-url <https-or-ssh-url> [--json]`.
+- Allows only HTTPS and SSH, enforces ports 443/22, rejects credentials and raw path traversal, and resolves DNS before accepting a host.
+- Rejects loopback, private, link-local, multicast, reserved, and unspecified IPv4/IPv6 results.
+- Added deterministic tests for accepted URLs, unsafe schemes/credentials/ports/traversal, and blocked DNS results.
+
+**Validation performed:**
+
+- `npm test` — passed, 24 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Known limitations:**
+
+- This is preflight validation only; no remote clone, redirect handling, DNS rebinding protection at connection time, or credential store exists yet.
+- It relies on the host DNS resolver and must be enforced again immediately before every network connection in a future ingestion service.
