@@ -369,3 +369,27 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 - OSV-Scanner is an optional external prerequisite; scanner database/network policy and tool-version provenance are not yet persisted.
 - Only dependency manifests are staged; no package installation or dependency resolution is performed by Sentinel.
 - Trivy and raw scanner artifact retention remain separate tasks.
+
+## Task 15 — optional bounded Trivy filesystem scanning
+
+**Status:** tested
+
+**Implemented:**
+
+- Added an optional Trivy adapter using `trivy fs --format json --exit-code 0 --no-progress --scanners vuln,misconfig,secret`.
+- Copies bounded regular files into a temporary directory, skips symlinks and generated/vendor directories, applies file/byte/output/timeout limits, isolates cache/home directories, and uses `shell: false`.
+- Normalizes vulnerability, misconfiguration, and secret results as `static_only` findings with redacted secret evidence where applicable.
+- Missing Trivy is reported as `skipped`; execution errors remain `failed`.
+- Added mocked Trivy integration coverage and preserved the combined scanner status contract.
+
+**Validation performed:**
+
+- `npm test` — passed, 24 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Known limitations:**
+
+- Trivy is optional and its database/tool-version provenance is not yet persisted.
+- This is filesystem analysis only; no container/image scan, runtime verification, or exploitability analysis is performed.
+- Raw scanner artifact retention and the backend ingestion API remain unimplemented.

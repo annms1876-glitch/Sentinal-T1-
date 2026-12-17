@@ -228,6 +228,9 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     const mockOsv = path.join(fakeBin, 'osv-scanner');
     await writeFile(mockOsv, `#!${process.execPath}\nconsole.log(JSON.stringify({ results: [] }));\n`);
     await chmod(mockOsv, 0o755);
+    const mockTrivy = path.join(fakeBin, 'trivy');
+    await writeFile(mockTrivy, `#!${process.execPath}\nconsole.log(JSON.stringify({ Results: [{ Target: 'src/example.js', Secrets: [{ RuleID: 'generic-secret', Title: 'Secret candidate', Severity: 'HIGH' }] }] }));\n`);
+    await chmod(mockTrivy, 0o755);
 
     const scanned = spawnSync(process.execPath, [cliPath, 'scan', target, '--json'], {
       cwd: repoPath,
@@ -240,11 +243,12 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     assert.equal(result.kind, 'static_security_scan');
     assert.equal(result.status, 'success');
     assert.equal(result.scanner_version, 'mock-semgrep');
-    assert.equal(result.findings.length, 3);
-    assert.deepEqual(result.scanners.map(({ status }) => status), ['success', 'success', 'success', 'success']);
+    assert.equal(result.findings.length, 4);
+    assert.deepEqual(result.scanners.map(({ status }) => status), ['success', 'success', 'success', 'success', 'success']);
     const semgrepFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Semgrep');
     const ruffFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Ruff');
     const gitleaksFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Gitleaks');
+    const trivyFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Trivy');
     assert.equal(semgrepFinding.status, 'static_only');
     assert.equal(semgrepFinding.reproduction_status, 'not_attempted');
     assert.equal(semgrepFinding.verification_status, 'not_attempted');
@@ -254,6 +258,8 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     assert.equal(ruffFinding.location.path, 'src/example.py');
     assert.equal(gitleaksFinding.finding_type, 'secret');
     assert.equal(gitleaksFinding.evidence[0].redacted, true);
+    assert.equal(trivyFinding.finding_type, 'secret');
+    assert.equal(trivyFinding.evidence[0].redacted, true);
     for (const finding of result.findings) assert.equal(validateFindingReport(finding), true, JSON.stringify(validateFindingReport.errors));
     assert.equal(await import('node:fs/promises').then(({ access }) => access(path.join(target, 'SHOULD_NOT_EXIST')).then(() => true, () => false)), false);
   } finally {

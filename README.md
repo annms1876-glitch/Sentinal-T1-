@@ -7,7 +7,7 @@ Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding age
 - `skills/sentinel-auditor/SKILL.md`: skill instructions for safe inspection, deterministic evidence, falsifiable hypotheses, reproduction boundaries, verification claims, and structured finding reports.
 - Synthetic expected-report scenarios and conformance tests for `static_only`, `unconfirmed`, and hypothetical `reproduced` outcomes; fixtures are explicitly not real audit evidence.
 - Versioned finding-report JSON Schema at `schemas/finding-report.schema.json`, with Ajv tests for valid reports and an invalid verification overclaim.
-- A developer CLI for read-only repository inventory, optional Semgrep/Ruff/Gitleaks/OSV-Scanner static scanning, immutable local-Git audit snapshots, local JSON audit bundles, and finding-report validation; it does not execute repository code or verify fixes.
+- A developer CLI for read-only repository inventory, optional Semgrep/Ruff/Gitleaks/OSV-Scanner/Trivy static scanning, immutable local-Git audit snapshots, local JSON audit bundles, and finding-report validation; it does not execute repository code or verify fixes.
 - A bounded ZIP safety validator that rejects traversal, absolute paths, symlinks, nested archives, encrypted entries, and oversized archives before extraction.
 - A Git URL preflight validator for HTTPS/SSH sources that rejects credentials, unsafe ports, path traversal, and DNS results in private or reserved address ranges.
 - A static Vite product site describing the workflow and labeling concept data and planned capabilities.
@@ -36,7 +36,7 @@ Create a static production build with `npm run build`. The site is a Vite fronte
 
 Run the skill/install and report-schema checks with `npm test` (Node.js built-in test runner; Ajv is installed as a development dependency by `npm ci`).
 
-The local developer CLI provides bounded inventory, an opt-in static scan, and report validation. Install Semgrep, Ruff, Gitleaks, and/or OSV-Scanner separately and make each available on `PATH`; no scanner is installed automatically. `scan` uses Sentinel-owned Semgrep rules, Ruff's isolated default Python lint rules, Gitleaks against bounded temporary copies, and OSV-Scanner v2 against copied dependency manifests. Gitleaks findings are redacted and OSV findings are dependency-advisory candidates, all labelled `static_only`; secret validity, reachability, and exploitability are not verified. It never runs repository commands. Each tool's status is reported independently; missing tools or unsupported languages are marked `skipped`, never represented as a clean scan.
+The local developer CLI provides bounded inventory, an opt-in static scan, and report validation. Install Semgrep, Ruff, Gitleaks, OSV-Scanner, and/or Trivy separately and make each available on `PATH`; no scanner is installed automatically. `scan` uses Sentinel-owned Semgrep rules, Ruff's isolated default Python lint rules, Gitleaks against bounded temporary copies, OSV-Scanner v2 against copied dependency manifests, and Trivy filesystem analysis against bounded temporary copies. Gitleaks findings are redacted; OSV and Trivy findings are dependency/configuration/secret candidates, all labelled `static_only`; secret validity, reachability, exploitability, and runtime impact are not verified. It never runs repository commands. Each tool's status is reported independently; missing tools or unsupported languages are marked `skipped`, never represented as a clean scan.
 
 ```bash
 node ./bin/sentinel-auditor.js inspect . --json
