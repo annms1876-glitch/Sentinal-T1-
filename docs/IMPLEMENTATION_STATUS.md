@@ -78,10 +78,34 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 - `git diff --check` — passed.
 - Skill metadata and content manually inspected. Changes for this task are limited to README, the new skill directory, and this status entry.
 
-**Not checked:** No automated skill parser or audit-engine tests exist. No scanner, sandbox, or package publication was attempted. The remote GitHub push is handled as a separately authorized follow-up; historical managed deployment/push claims above were not independently verified during Task 2.
+**Not checked:** No automated skill parser or audit-engine tests exist. No scanner, sandbox, or package publication was attempted. The remote GitHub push was completed as a separately authorized follow-up at commit `772cea8`; historical managed deployment/push claims above were not independently verified during Task 2.
 
 ## Current scope summary
 
 **Usable now:** The skill instructions can be copied into an agent's supported skills directory. The static Vite site can be built locally.
 
 **Still unimplemented:** Actual audit execution, repository ingestion, scanner adapters, a published installer package, CLI/API, persistence, worker, sandbox provider, patch executor, verification engine, MCP, and live findings. These remain future work, not implied by the website or skill instructions.
+
+## Task 3 — honest skill onboarding and prototype conformance
+
+**Status:** complete
+
+**Acceptance criteria:** Remove the website's unpublished npm install command, provide usable repository-local skill instructions consistent with the README, add automated checks for the skill contract, and validate the static prototype.
+
+**Implemented:**
+
+- Replaced the website's `npx skills add sentinel-auditor` preview with the copyable `skills/sentinel-auditor/` path, agent-neutral destination guidance, and a truthful note that the site does not run audits.
+- Added a zero-dependency `npm test` script using Node's built-in test runner and three contract checks for skill metadata/states, safety boundaries, and install-copy consistency.
+- Documented the test command in README.
+
+**Validation performed:**
+
+- `npm test` — passed, 3 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Not checked:** Browser-based visual/clipboard testing was not repeated; there is no automated browser interaction suite. No audit engine or scanner was added.
+
+## Next defined skill task
+
+Add a small, non-executing evaluation fixture set and expected reports to exercise Sentinel's distinctions among `static_only`, `unconfirmed`, and `reproduced`. Use synthetic safe examples and schema/contract assertions only; do not execute untrusted fixture code. Acceptance: fixtures map to explicit expected statuses, report examples include evidence and limitations, tests verify those mappings, and docs record exact results. Keep this independent of a backend, scanner service, or fullstack app.

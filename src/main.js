@@ -162,14 +162,12 @@ app.innerHTML = `
     <section class="install section-shell" id="install">
       <div class="section-kicker"><span>03</span><span>Put it to work</span></div>
       <div class="install-layout">
-        <div><h2>Give your agent<br /><em>a stricter audit path.</em></h2><p class="section-intro">Install the skill, then ask for an audit that reports evidence. The command below is the intended interface for the skill package.</p><div class="install-trust"><span>${icons.check}</span><span>Runs beside your existing agent workflow</span></div><div class="install-trust"><span>${icons.check}</span><span>Designed for local-first, reviewable execution</span></div></div>
-        <div class="code-card"><div class="code-top"><span><i></i><i></i><i></i></span><span class="mono-label">TERMINAL / SETUP</span><button class="copy-button" type="button" data-copy="npx skills add sentinel-auditor"><span class="copy-icon">${icons.copy}</span><span class="copy-label">Copy</span></button></div><pre><code><span class="code-muted"># add to your agent's skill set</span>
-<span class="code-pink">npx</span> skills add <span class="code-green">sentinel-auditor</span>
+        <div><h2>Give your agent<br /><em>a stricter audit path.</em></h2><p class="section-intro">Copy the skill folder from this repository into your coding agent's documented skills directory. Folder conventions vary by agent.</p><div class="install-trust"><span>${icons.check}</span><span>Uses the skill file included in this repository</span></div><div class="install-trust"><span>${icons.check}</span><span>No unpublished package or audit service required</span></div></div>
+        <div class="code-card"><div class="code-top"><span><i></i><i></i><i></i></span><span class="mono-label">SKILL / REPOSITORY PATH</span><button class="copy-button" type="button" data-copy="skills/sentinel-auditor/"><span class="copy-icon">${icons.copy}</span><span class="copy-label">Copy path</span></button></div><pre><code><span class="code-muted"># from the repository root, copy this folder</span>
+<span class="code-green">skills/sentinel-auditor/</span>
 
-<span class="code-muted"># ask for an evidence-first audit</span>
-<span class="code-pink">audit</span> <span class="code-yellow">./your-repository</span> \
-  --evidence-first \
-  --report json</code></pre><div class="code-note"><span class="status-chip violet">PREVIEW</span><span>Package publishing is planned; this command is interface guidance.</span></div></div>
+<span class="code-muted"># then ask your coding agent</span>
+<span class="code-pink">Audit</span> <span class="code-yellow">./your-repository</span> using the Sentinel Auditor skill.</code></pre><div class="code-note"><span class="status-chip violet">LOCAL SKILL</span><span>This website explains the skill; it does not run audits.</span></div></div>
       </div>
     </section>
 

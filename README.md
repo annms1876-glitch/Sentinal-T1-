@@ -27,6 +27,8 @@ npm run dev
 
 Create a static production build with `npm run build`. The site is a Vite frontend, not the audit product itself. See `docs/IMPLEMENTATION_STATUS.md` for validation and remaining work.
 
+Run the skill/install conformance checks with `npm test` (Node.js built-in test runner; no additional dependency).
+
 ## Contributing
 
 Keep the skill small and tool-agnostic. Reuse mature tools instead of reimplementing scanners. Report exact commands and results, preserve user changes, and update `docs/IMPLEMENTATION_STATUS.md` after each completed task. Do not claim unsupported capabilities.
