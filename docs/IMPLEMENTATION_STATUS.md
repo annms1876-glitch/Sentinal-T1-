@@ -167,8 +167,30 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 - `git diff --check` — passed.
 - CLI was exercised against files in this repository's synthetic fixtures/schema. No source-code audit was run and no claim about this repository's bug status is made.
 
-**Not implemented:** Scanner execution, repository bug-audit command, sandbox, patching, verification engine, published npm package, Claude Code plugin, or MCP integration. The CLI is a local report validator only.
+**Not implemented:** Scanner execution, repository bug-audit command, sandbox, patching, verification engine, published npm package, Claude Code plugin, or MCP integration. The CLI is a local report validator and file inventory only.
 
 ## Next defined task
 
-Test the report CLI's trust-boundary behavior: malformed JSON, unsupported/extra CLI arguments, missing/unreadable files, and over-limit input must fail with non-zero status; unknown status/evidence and a `verified` overclaim must fail closed. Add tests using temporary files only, avoid shell execution of repository content, and keep the CLI read-only. Then document and push the exact results.
+## Task 7 — CLI trust boundaries and agent-facing repository inventory
+
+**Status:** complete
+
+**Acceptance criteria:** Validate malformed, missing, and oversized reports as errors; reject unsupported/extra CLI arguments; preserve fail-closed schema validation; add an agent-usable read-only real-repository operation without executing target code.
+
+**Implemented:**
+
+- Added `inspect <repository-path> [--json]`, which counts file extensions and root project markers. It skips symlinks and common generated/vendor directories, stops at 5,000 files and depth 8, and explicitly reports that it read no source contents and executed no commands.
+- Expanded CLI integration tests for malformed JSON, missing paths, >1 MiB input, extra arguments, unsupported `scan`, invalid report overclaims, and a JSON inventory of this real Sentinel repository.
+- Kept all repository checks read-only; tests use temporary report files and inspect directory entries only.
+- Updated README examples and limits. There remains no `audit` or `scan` command; inventory is not bug detection.
+
+**Validation performed:**
+
+- `npm ci` — passed; 20 packages audited, 0 vulnerabilities reported.
+- `npm test` — passed, 15 tests including 6 negative cross-field subtests; malformed/missing/oversized and unsupported CLI inputs failed as expected.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+- `node ./bin/sentinel-auditor.js inspect . --json` — passed on this repository: counted 20 files, found `package.json`, identified JavaScript/TypeScript extensions, and returned `source_contents_read: false` and `commands_executed: []`.
+- CLI integration test additionally confirms `validate-report` accepts a valid fixture and rejects a malformed verified overclaim.
+
+**Not tested:** Unreadable-file permission behavior was not tested (the execution environment may run with elevated permissions). No source was opened, no package scripts in a target repository were run, and no bugs/security findings were assessed.

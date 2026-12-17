@@ -142,3 +142,48 @@ test('developer CLI validates reports and prints the schema without executing re
     await rm(tempDir, { recursive: true, force: true });
   }
 });
+
+test('CLI fails closed on malformed, missing, oversized, or unsupported inputs', async () => {
+  const tempDir = await mkdtemp(path.join(tmpdir(), 'sentinel-errors-'));
+  try {
+    const malformedPath = path.join(tempDir, 'malformed.json');
+    const oversizedPath = path.join(tempDir, 'oversized.json');
+    await writeFile(malformedPath, '{"incomplete":');
+    await writeFile(oversizedPath, ' '.repeat(1024 * 1024 + 1));
+
+    const malformed = spawnSync(process.execPath, [cliPath, 'validate-report', malformedPath], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(malformed.status, 2);
+    assert.match(malformed.stderr, /not valid JSON/);
+
+    const missing = spawnSync(process.execPath, [cliPath, 'validate-report', path.join(tempDir, 'missing.json')], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /ENOENT/);
+
+    const oversized = spawnSync(process.execPath, [cliPath, 'validate-report', oversizedPath], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(oversized.status, 2);
+    assert.match(oversized.stderr, /1 MiB size limit/);
+
+    const extra = spawnSync(process.execPath, [cliPath, 'validate-report', malformedPath, 'unexpected'], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(extra.status, 2);
+    assert.match(extra.stdout, /Usage:/);
+
+    const unknown = spawnSync(process.execPath, [cliPath, 'scan', repoPath], { cwd: repoPath, encoding: 'utf8' });
+    assert.equal(unknown.status, 2);
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('inspect inventories this real repository without reading or executing source files', () => {
+  const inspected = spawnSync(process.execPath, [cliPath, 'inspect', repoPath, '--json'], { cwd: repoPath, encoding: 'utf8' });
+  assert.equal(inspected.status, 0, inspected.stderr);
+  const inventory = JSON.parse(inspected.stdout);
+  assert.equal(inventory.kind, 'repository_inventory');
+  assert.equal(inventory.read_only, true);
+  assert.equal(inventory.source_contents_read, false);
+  assert.deepEqual(inventory.commands_executed, []);
+  assert.ok(inventory.files_counted > 0);
+  assert.ok(inventory.project_markers.includes('package.json'));
+  assert.ok(inventory.language_file_counts.javascript > 0);
+  assert.match(inventory.limitations.join(' '), /not a bug\/security audit/i);
+});

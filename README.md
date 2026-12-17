@@ -34,14 +34,15 @@ Create a static production build with `npm run build`. The site is a Vite fronte
 
 Run the skill/install and report-schema checks with `npm test` (Node.js built-in test runner; Ajv is installed as a development dependency by `npm ci`).
 
-The local developer CLI is read-only and only validates reports or prints the schema; it does not scan code or run repository commands:
+The local developer CLI provides bounded repository inventory and report validation; it does not scan code or run repository commands:
 
 ```bash
-npm run sentinel -- validate-report ./finding-report.json
-npm run sentinel -- schema
+node ./bin/sentinel-auditor.js inspect . --json
+node ./bin/sentinel-auditor.js validate-report ./finding-report.json
+node ./bin/sentinel-auditor.js schema
 ```
 
-Validation checks report structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran.
+`inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No `scan` or `audit` command is implemented yet.
 
 ## Contributing
 
