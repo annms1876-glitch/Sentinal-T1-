@@ -222,6 +222,9 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     const mockRuff = path.join(fakeBin, 'ruff');
     await writeFile(mockRuff, `#!${process.execPath}\nif (process.argv[2] === '--version') console.log('ruff mock-ruff'); else console.log(JSON.stringify([{ code: 'F401', message: 'Unused import', filename: process.argv.at(-1), location: { row: 1, column: 1 }, end_location: { row: 1, column: 10 } }]));\n`);
     await chmod(mockRuff, 0o755);
+    const mockGitleaks = path.join(fakeBin, 'gitleaks');
+    await writeFile(mockGitleaks, `#!${process.execPath}\nconst fs = require('node:fs'); const report = process.argv[process.argv.indexOf('--report-path') + 1]; fs.writeFileSync(report, JSON.stringify([{ File: 'src/example.js', StartLine: 1, EndLine: 1, RuleID: 'generic-api-key', Description: 'API key detected', Secret: 'SHOULD_BE_REDACTED' }]));\n`);
+    await chmod(mockGitleaks, 0o755);
 
     const scanned = spawnSync(process.execPath, [cliPath, 'scan', target, '--json'], {
       cwd: repoPath,
@@ -234,10 +237,11 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     assert.equal(result.kind, 'static_security_scan');
     assert.equal(result.status, 'success');
     assert.equal(result.scanner_version, 'mock-semgrep');
-    assert.equal(result.findings.length, 2);
-    assert.deepEqual(result.scanners.map(({ status }) => status), ['success', 'success']);
+    assert.equal(result.findings.length, 3);
+    assert.deepEqual(result.scanners.map(({ status }) => status), ['success', 'success', 'success']);
     const semgrepFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Semgrep');
     const ruffFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Ruff');
+    const gitleaksFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Gitleaks');
     assert.equal(semgrepFinding.status, 'static_only');
     assert.equal(semgrepFinding.reproduction_status, 'not_attempted');
     assert.equal(semgrepFinding.verification_status, 'not_attempted');
@@ -245,6 +249,8 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     assert.equal(semgrepFinding.location.revision, 'working-tree (unpinned)');
     assert.equal(ruffFinding.finding_type, 'code_quality');
     assert.equal(ruffFinding.location.path, 'src/example.py');
+    assert.equal(gitleaksFinding.finding_type, 'secret');
+    assert.equal(gitleaksFinding.evidence[0].redacted, true);
     for (const finding of result.findings) assert.equal(validateFindingReport(finding), true, JSON.stringify(validateFindingReport.errors));
     assert.equal(await import('node:fs/promises').then(({ access }) => access(path.join(target, 'SHOULD_NOT_EXIST')).then(() => true, () => false)), false);
   } finally {

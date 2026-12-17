@@ -321,3 +321,27 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 
 - This is preflight validation only; no remote clone, redirect handling, DNS rebinding protection at connection time, or credential store exists yet.
 - It relies on the host DNS resolver and must be enforced again immediately before every network connection in a future ingestion service.
+
+## Task 13 — bounded Gitleaks secret scanner
+
+**Status:** tested
+
+**Implemented:**
+
+- Added an optional Gitleaks adapter to the combined `scan` and `audit run` pipeline.
+- Stages bounded regular files into a temporary directory, uses explicit arguments and `shell: false`, isolates cache/home directories, applies timeout/output/file/byte limits, and never runs repository scripts.
+- Normalizes matches as `secret` / `static_only` findings with redacted evidence and explicit limitations.
+- Missing Gitleaks is reported as `skipped`; scanner failures remain `failed` and cannot appear clean.
+- Added mocked Gitleaks integration coverage proving normalized findings and redaction behavior.
+
+**Validation performed:**
+
+- `npm test` — passed, 24 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Known limitations:**
+
+- Gitleaks is an optional external prerequisite and its version/rule-pack provenance is not yet captured from the binary.
+- Secret validity, ownership, rotation state, and exploitability are not verified.
+- OSV-Scanner, Trivy, raw artifact retention, and remote ingestion remain unimplemented.

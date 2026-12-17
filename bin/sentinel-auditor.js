@@ -8,6 +8,7 @@ import { scanWithRuff } from './ruff-scan.js';
 import { createGitSnapshot, persistAudit, runGit, sha256 } from './audit-store.js';
 import { validateZipArchive } from './zip-safety.js';
 import { validateGitUrl } from './git-url-safety.js';
+import { scanWithGitleaks } from './gitleaks-scan.js';
 
 const schemaPath = fileURLToPath(new URL('../schemas/finding-report.schema.json', import.meta.url));
 const maxReportBytes = 1024 * 1024;
@@ -80,10 +81,11 @@ async function runStaticScan(target) {
   const results = await Promise.all([
     scanWithSemgrep(target).catch((error) => ({ scanner: 'semgrep', status: /not installed or not available on PATH/i.test(error.message) ? 'skipped' : 'failed', files_scanned: 0, findings: [], reason: error.message.slice(0, 500) })),
     scanWithRuff(target).catch((error) => ({ scanner: 'ruff', status: /not installed or not available on PATH/i.test(error.message) ? 'skipped' : 'failed', files_scanned: 0, findings: [], reason: error.message.slice(0, 500) })),
+    scanWithGitleaks(target).catch((error) => ({ scanner: 'gitleaks', status: /not installed or not available on PATH/i.test(error.message) ? 'skipped' : 'failed', files_scanned: 0, findings: [], reason: error.message.slice(0, 500) })),
   ]);
   const available = results.filter((scanner) => scanner.status === 'success');
   const failed = results.some((scanner) => scanner.status === 'failed');
-  return { kind: 'static_security_scan', status: failed ? 'failed' : available.length === results.length ? 'success' : available.length ? 'partial' : 'skipped', scanner: 'Semgrep + Ruff', ...(available[0]?.scanner_version ? { scanner_version: available[0].scanner_version } : {}), target: path.resolve(target), files_scanned: Math.max(...results.map((scanner) => scanner.files_scanned)), scanners: results.map(({ scanner, status, scanner_version, files_scanned, reason }) => ({ name: scanner, status, ...(scanner_version ? { version: scanner_version } : {}), files_scanned, ...(reason ? { reason } : {}) })), findings: results.flatMap((scanner) => scanner.findings), limitations: ['Semgrep uses only Sentinel-owned local rules; Ruff uses isolated default Python lint rules.', 'Unavailable scanners are skipped and do not imply a clean scan.', 'Findings are static-only; no repository commands, runtime reproduction, or patch verification were performed.'] };
+  return { kind: 'static_security_scan', status: failed ? 'failed' : available.length === results.length ? 'success' : available.length ? 'partial' : 'skipped', scanner: 'Semgrep + Ruff + Gitleaks', ...(available[0]?.scanner_version ? { scanner_version: available[0].scanner_version } : {}), target: path.resolve(target), files_scanned: Math.max(...results.map((scanner) => scanner.files_scanned)), scanners: results.map(({ scanner, status, scanner_version, files_scanned, reason }) => ({ name: scanner, status, ...(scanner_version ? { version: scanner_version } : {}), files_scanned, ...(reason ? { reason } : {}) })), findings: results.flatMap((scanner) => scanner.findings), limitations: ['Semgrep uses only Sentinel-owned local rules; Ruff uses isolated default Python lint rules; Gitleaks scans bounded temporary copies with redaction.', 'Unavailable scanners are skipped and do not imply a clean scan.', 'Findings are static-only; no repository commands, runtime reproduction, or patch verification were performed.'] };
 }
 
 function fingerprintFinding(finding, revision, index) {
