@@ -47,7 +47,12 @@
       "enum": ["security", "dependency", "secret", "bug", "reliability", "configuration"]
     },
     "severity": { "enum": ["critical", "high", "medium", "low", "info", "unknown"] },
-    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "confidence": {
+      "description": "0..1 reasoning confidence when assessed, or null when unavailable; never a substitute for proof.",
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
     "reproduction_status": {
       "enum": ["not_attempted", "reproduced", "not_reproducible", "not_applicable"]
     },

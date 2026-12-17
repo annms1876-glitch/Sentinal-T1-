@@ -3,6 +3,7 @@ import { lstat, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { scanWithSemgrep } from './semgrep-scan.js';
 
 const schemaPath = fileURLToPath(new URL('../schemas/finding-report.schema.json', import.meta.url));
 const maxReportBytes = 1024 * 1024;
@@ -19,11 +20,14 @@ function usage() {
 
 Usage:
   sentinel-auditor inspect <repository-path> [--json]
+  sentinel-auditor scan <repository-path> [--json]
   sentinel-auditor validate-report <report.json>
   sentinel-auditor schema
 
 inspect reads directory entries only and reports project markers/file-type counts.
 It does not read source files, execute tools, or identify bugs.
+scan invokes installed Semgrep on a bounded temporary copy using Sentinel-owned rules.
+It runs static analysis only; it does not run repository scripts or verify findings.
 validate-report checks JSON structure and selected status/evidence consistency.
 It does not scan repositories or prove that evidence or verification is genuine.`);
 }
@@ -107,6 +111,23 @@ async function main(args) {
       return 2;
     }
     await inspectRepository(path.resolve(process.cwd(), paths[0]), jsonOutput);
+    return 0;
+  }
+
+  if (command === 'scan') {
+    const jsonOutput = rest.at(-1) === '--json';
+    const paths = jsonOutput ? rest.slice(0, -1) : rest;
+    if (paths.length !== 1 || paths[0].startsWith('-')) {
+      usage();
+      return 2;
+    }
+    const result = await scanWithSemgrep(paths[0]);
+    if (jsonOutput) console.log(JSON.stringify(result, null, 2));
+    else {
+      console.log(`Static scan (${result.scanner} ${result.scanner_version ?? ''}): ${result.findings.length} candidate(s) in ${result.files_scanned} file(s)`);
+      for (const finding of result.findings) console.log(`${finding.severity} ${finding.location.path}:${finding.location.start_line} ${finding.title} [${finding.status}]`);
+      for (const limitation of result.limitations) console.log(`Limit: ${limitation}`);
+    }
     return 0;
   }
 

@@ -1,0 +1,31 @@
+rules:
+  - id: sentinel.javascript.dynamic-eval
+    languages: [javascript, typescript]
+    message: Dynamic evaluation can execute attacker-controlled JavaScript.
+    severity: ERROR
+    metadata:
+      category: security
+      confidence: medium
+    pattern: eval($INPUT)
+
+  - id: sentinel.javascript.function-constructor
+    languages: [javascript, typescript]
+    message: The Function constructor dynamically compiles JavaScript code.
+    severity: WARNING
+    metadata:
+      category: security
+      confidence: medium
+    pattern: new Function(...)
+
+  - id: sentinel.python.subprocess-shell-true
+    languages: [python]
+    message: subprocess with shell=True can expose command injection when arguments are untrusted.
+    severity: ERROR
+    metadata:
+      category: security
+      confidence: medium
+    patterns:
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
+      - metavariable-regex:
+          metavariable: $FUNC
+          regex: "^(run|Popen|call|check_call|check_output)$"

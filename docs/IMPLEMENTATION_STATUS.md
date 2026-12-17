@@ -194,3 +194,31 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 - CLI integration test additionally confirms `validate-report` accepts a valid fixture and rejects a malformed verified overclaim.
 
 **Not tested:** Unreadable-file permission behavior was not tested (the execution environment may run with elevated permissions). No source was opened, no package scripts in a target repository were run, and no bugs/security findings were assessed.
+
+## Task 8 — bounded static security scanner
+
+**Status:** complete for the initial local Semgrep slice
+
+**Acceptance criteria:** Add a real bounded scanner adapter and CLI command, never execute target repository code, normalize results as static-only, test on a real repository, document the prerequisite and limits, and push the completed work.
+
+**Implemented:**
+
+- Added an optional Semgrep subprocess adapter with a Sentinel-owned local rule pack for JavaScript/TypeScript `eval`, `new Function`, and Python `subprocess` calls using `shell=True`.
+- The adapter stages only supported source extensions in a temporary directory; skips symlinks and common generated/vendor directories; limits depth to 8, files to 1,000, each file to 1 MiB, aggregate source to 25 MiB, output to 4 MiB, and runtime to 120 seconds. It uses explicit arguments, `shell: false`, an isolated temporary cache/home, disables metrics, and does not use repository rules/configuration.
+- Added `scan <repo> [--json]`, JSON normalization to `static_only`, unpinned working-tree revision, unattempted reproduction/verification, bounded/redacted evidence, and nullable confidence when the scanner provides no calibrated confidence value.
+- Updated both skill copies and README to state that Semgrep must be installed separately, that only the local narrow rules run, and that a clean result is not a security guarantee. Added the scanner's safety/availability contract to automated tests.
+
+**Validation performed:**
+
+- Semgrep 1.190.0 installed only in disposable `/tmp/sentinel-semgrep-venv`; no scanner dependency or auto-install behavior was added to the repository.
+- `npm test` — passed, 16 tests (including mocked scanner behavior and proof that a fixture repository's package `preinstall` script is not run).
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+- Real adapter scan of this Sentinel repository with Semgrep 1.190.0 — completed successfully, 5 supported files scanned, 0 findings. This is limited rule coverage, not a clean security audit.
+- Real adapter scan against a disposable fixture containing three rule-matching code snippets — detected all 3 expected patterns. The snippets were only parsed by Semgrep; no repository code was executed. This test identified and corrected the initial multi-argument `new Function` rule gap.
+
+**Known limitations / not implemented:**
+
+- The ruleset is deliberately narrow and covers only three patterns in Python/JavaScript/TypeScript. No Gitleaks, OSV-Scanner, Trivy, Ruff, dependency inventory, persistence, fingerprints/deduplication, raw artifact storage, runtime sandbox, reproduction, or verification pipeline is implemented.
+- Repository code is read and copied into a temporary staging directory for static analysis. This is not a high-assurance isolation boundary for a hostile Semgrep binary or local host; Semgrep itself is an external prerequisite and its version is not pinned by the project.
+- No finding on the real repository does not establish absence of vulnerabilities. Findings require manual review and remain static-only.

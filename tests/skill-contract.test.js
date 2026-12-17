@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -36,6 +36,8 @@ test('skill preserves repository safety boundaries', () => {
   assert.match(skill, /permitted disposable sandbox/i);
   assert.match(skill, /Do not edit, commit, push/i);
   assert.match(skill, /Never reveal secrets/i);
+  assert.match(skill, /requires Semgrep installed separately/i);
+  assert.match(skill, /does not execute repository code/i);
 });
 
 test('website and README use the repository-local skill path, not an unpublished installer', () => {
@@ -186,4 +188,41 @@ test('inspect inventories this real repository without reading or executing sour
   assert.ok(inventory.project_markers.includes('package.json'));
   assert.ok(inventory.language_file_counts.javascript > 0);
   assert.match(inventory.limitations.join(' '), /not a bug\/security audit/i);
+});
+
+test('static scan normalizes trusted scanner output and never executes target project scripts', async () => {
+  const tempDir = await mkdtemp(path.join(tmpdir(), 'sentinel-scan-test-'));
+  try {
+    const target = path.join(tempDir, 'target');
+    const fakeBin = path.join(tempDir, 'bin');
+    await mkdir(path.join(target, 'src'), { recursive: true });
+    await mkdir(fakeBin);
+    await writeFile(path.join(target, 'package.json'), JSON.stringify({ scripts: { preinstall: 'touch SHOULD_NOT_EXIST' } }));
+    await writeFile(path.join(target, 'src', 'example.js'), 'eval(userInput);\n');
+    const mockSemgrep = path.join(fakeBin, 'semgrep');
+    await writeFile(mockSemgrep, `#!${process.execPath}\nconst file = process.argv.at(-1);\nconsole.log(JSON.stringify({ version: 'mock-semgrep', errors: [], results: [{ path: file, start: { line: 1 }, end: { line: 1 }, check_id: 'sentinel.javascript.dynamic-eval', extra: { severity: 'ERROR', message: 'Dynamic evaluation', lines: 'eval(userInput);' } }] }));\n`);
+    await chmod(mockSemgrep, 0o755);
+
+    const scanned = spawnSync(process.execPath, [cliPath, 'scan', target, '--json'], {
+      cwd: repoPath,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${fakeBin}${path.delimiter}${process.env.PATH}` },
+      timeout: 5000,
+    });
+    assert.equal(scanned.status, 0, scanned.stderr);
+    const result = JSON.parse(scanned.stdout);
+    assert.equal(result.kind, 'static_security_scan');
+    assert.equal(result.scanner_version, 'mock-semgrep');
+    assert.equal(result.findings.length, 1);
+    const finding = result.findings[0];
+    assert.equal(finding.status, 'static_only');
+    assert.equal(finding.reproduction_status, 'not_attempted');
+    assert.equal(finding.verification_status, 'not_attempted');
+    assert.equal(finding.location.path, 'src/example.js');
+    assert.equal(finding.location.revision, 'working-tree (unpinned)');
+    assert.equal(validateFindingReport(finding), true, JSON.stringify(validateFindingReport.errors));
+    assert.equal(await import('node:fs/promises').then(({ access }) => access(path.join(target, 'SHOULD_NOT_EXIST')).then(() => true, () => false)), false);
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
+  }
 });

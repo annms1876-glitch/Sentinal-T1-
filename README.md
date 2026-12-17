@@ -13,7 +13,7 @@ Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding age
 
 ## What is not done
 
-There is no Sentinel audit engine: no repository ingestion, scanner adapters, audit/scan CLI, API, persistence, worker, sandbox provider, agent runtime, patch executor, verification service, MCP server, or live audit data. The report-validator CLI only checks report shape and selected status/evidence consistency. The dashboard is concept content, not a real scan. The skill guides an agent using available, authorized tools; it does not install or execute those tools.
+There is no full Sentinel audit engine: no repository ingestion service, API, persistence, worker, sandbox provider, patch executor, verification service, MCP server, or live audit data. The local CLI includes a Semgrep static-scan adapter but does not install Semgrep, run repository scripts, reproduce findings, or verify fixes. The report validator checks structure and selected status/evidence consistency only. The dashboard is concept content, not a real scan.
 
 ## Use the skill
 
@@ -34,15 +34,16 @@ Create a static production build with `npm run build`. The site is a Vite fronte
 
 Run the skill/install and report-schema checks with `npm test` (Node.js built-in test runner; Ajv is installed as a development dependency by `npm ci`).
 
-The local developer CLI provides bounded repository inventory and report validation; it does not scan code or run repository commands:
+The local developer CLI provides bounded inventory, an opt-in static scan, and report validation. Install Semgrep separately and make it available on `PATH` before using `scan`; no scanner is installed automatically. The scan uses only Sentinel-owned local rules and a bounded temporary copy of supported Python/JavaScript/TypeScript files. It does not run repository commands.
 
 ```bash
 node ./bin/sentinel-auditor.js inspect . --json
+node ./bin/sentinel-auditor.js scan . --json
 node ./bin/sentinel-auditor.js validate-report ./finding-report.json
 node ./bin/sentinel-auditor.js schema
 ```
 
-`inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No `scan` or `audit` command is implemented yet.
+`inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. `scan` reads eligible source files into a temporary staging directory and runs Semgrep static analysis only; each result is `static_only`, with reproduction and verification unattempted. Review rules and limitations in `rules/sentinel-security.yml`. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No runtime `audit`, patch, or verification command is implemented.
 
 ## Contributing
 
