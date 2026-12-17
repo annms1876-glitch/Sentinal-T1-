@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import Ajv2020 from 'ajv/dist/2020.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
@@ -11,6 +12,9 @@ const [skill, website, readme] = await Promise.all([
   read('README.md'),
 ]);
 const evaluationFixtures = JSON.parse(await read('tests/fixtures/evaluation-cases.json'));
+const reportSchema = JSON.parse(await read('schemas/finding-report.schema.json'));
+const schemaCases = JSON.parse(await read('tests/fixtures/report-schema-cases.json'));
+const validateFindingReport = new Ajv2020({ allErrors: true }).compile(reportSchema);
 
 test('skill metadata and evidence states are present', () => {
   assert.match(skill, /^name: sentinel-auditor$/m);
@@ -53,4 +57,22 @@ test('synthetic evaluation reports cover distinct evidence statuses without clai
   const reproduced = evaluationFixtures.cases.find(({ expected_status }) => expected_status === 'reproduced').report;
   assert.equal(reproduced.reproduction_status, 'reproduced_in_hypothetical_scenario');
   assert.equal(reproduced.verification_status, 'not_attempted');
+});
+
+test('finding schema accepts consistent examples and rejects a verified overclaim', () => {
+  assert.equal(reportSchema.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  assert.match(schemaCases.disclaimer, /does not authenticate evidence/i);
+  assert.ok(schemaCases.valid.length > 0);
+  assert.ok(schemaCases.invalid_overclaims.length > 0);
+
+  for (const report of schemaCases.valid) {
+    assert.equal(report.example_only, true);
+    assert.equal(validateFindingReport(report), true, JSON.stringify(validateFindingReport.errors));
+  }
+
+  for (const report of schemaCases.invalid_overclaims) {
+    assert.equal(report.example_only, true);
+    assert.equal(validateFindingReport(report), false);
+    assert.ok(validateFindingReport.errors.length > 0);
+  }
 });

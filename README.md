@@ -6,6 +6,7 @@ Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding age
 
 - `skills/sentinel-auditor/SKILL.md`: skill instructions for safe inspection, deterministic evidence, falsifiable hypotheses, reproduction boundaries, verification claims, and structured finding reports.
 - Synthetic expected-report scenarios and conformance tests for `static_only`, `unconfirmed`, and hypothetical `reproduced` outcomes; fixtures are explicitly not real audit evidence.
+- Versioned finding-report JSON Schema at `schemas/finding-report.schema.json`, with Ajv tests for valid reports and an invalid verification overclaim.
 - A static Vite product site describing the workflow and labeling concept data and planned capabilities.
 - Product requirements, frontend architecture, and implementation progress in `requirements.md`, `architecture.md`, and `docs/IMPLEMENTATION_STATUS.md`.
 
@@ -28,7 +29,7 @@ npm run dev
 
 Create a static production build with `npm run build`. The site is a Vite frontend, not the audit product itself. See `docs/IMPLEMENTATION_STATUS.md` for validation and remaining work.
 
-Run the skill/install conformance checks with `npm test` (Node.js built-in test runner; no additional dependency).
+Run the skill/install and report-schema checks with `npm test` (Node.js built-in test runner; Ajv is installed as a development dependency by `npm ci`).
 
 ## Contributing
 

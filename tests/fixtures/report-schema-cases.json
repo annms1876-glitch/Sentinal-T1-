@@ -1,0 +1,120 @@
+{
+  "disclaimer": "All reports are synthetic schema examples, not results from real audits or test executions. Passing schema validation checks structure and selected status/evidence consistency only; it does not authenticate evidence or prove that any command ran.",
+  "valid": [
+    {
+      "schema_version": "1.0.0",
+      "id": "example-static-001",
+      "example_only": true,
+      "status": "static_only",
+      "finding_type": "security",
+      "severity": "medium",
+      "confidence": 0.76,
+      "reproduction_status": "not_attempted",
+      "verification_status": "not_attempted",
+      "title": "Potential unsafe path construction",
+      "location": {
+        "revision": "synthetic-base-revision",
+        "path": "src/download.py",
+        "start_line": 18
+      },
+      "detection_method": {
+        "source": "synthetic Semgrep-like example",
+        "rule_id": "example.path.join",
+        "detail": "Illustrative static signal only; no scanner ran."
+      },
+      "evidence": [
+        {
+          "id": "ev-example-static-001",
+          "type": "scanner_finding",
+          "origin": "synthetic_fixture",
+          "summary": "Illustrative rule match; not observed in a real repository.",
+          "trust_level": "untrusted",
+          "redacted": true
+        }
+      ],
+      "limitations": ["No runtime reproduction; exploitability remains unconfirmed.", "Synthetic schema example only."]
+    },
+    {
+      "schema_version": "1.0.0",
+      "id": "example-verified-001",
+      "example_only": true,
+      "status": "verified",
+      "finding_type": "bug",
+      "severity": "low",
+      "confidence": 0.9,
+      "reproduction_status": "reproduced",
+      "verification_status": "passed",
+      "title": "Example fix passes its declared verification gates",
+      "location": {
+        "revision": "synthetic-base-revision",
+        "path": "src/identifier.js",
+        "start_line": 24
+      },
+      "detection_method": {
+        "source": "synthetic test scenario",
+        "detail": "Hypothetical example used only to demonstrate schema requirements."
+      },
+      "evidence": [
+        {
+          "id": "ev-example-repro-001",
+          "type": "reproduction_test",
+          "origin": "synthetic_fixture",
+          "summary": "Hypothetical expected baseline reproduction record.",
+          "trust_level": "untrusted",
+          "redacted": true
+        },
+        {
+          "id": "ev-example-patch-001",
+          "type": "patch_diff",
+          "origin": "synthetic_fixture",
+          "summary": "Hypothetical patch artifact placeholder.",
+          "trust_level": "untrusted",
+          "redacted": true
+        },
+        {
+          "id": "ev-example-verify-001",
+          "type": "verification_result",
+          "origin": "synthetic_fixture",
+          "summary": "Hypothetical verification result placeholder.",
+          "trust_level": "untrusted",
+          "redacted": true
+        }
+      ],
+      "limitations": ["Synthetic schema-valid example only; no tests or patches were run.", "Schema validity is not proof of successful verification."]
+    }
+  ],
+  "invalid_overclaims": [
+    {
+      "schema_version": "1.0.0",
+      "id": "example-overclaim-001",
+      "example_only": true,
+      "status": "verified",
+      "finding_type": "security",
+      "severity": "high",
+      "confidence": 1,
+      "reproduction_status": "not_attempted",
+      "verification_status": "incomplete",
+      "title": "Unverified scanner signal mislabeled as verified",
+      "location": {
+        "revision": "synthetic-base-revision",
+        "path": "src/auth.py",
+        "start_line": 10
+      },
+      "detection_method": {
+        "source": "synthetic scanner example",
+        "detail": "A scanner candidate is not patch verification."
+      },
+      "evidence": [
+        {
+          "id": "ev-example-overclaim-001",
+          "type": "scanner_finding",
+          "origin": "synthetic_fixture",
+          "summary": "Static candidate only; no patch or verification evidence exists.",
+          "trust_level": "untrusted",
+          "redacted": true
+        }
+      ],
+      "limitations": ["No reproduction, patch, or verification gates were completed."]
+    }
+  ]
+}

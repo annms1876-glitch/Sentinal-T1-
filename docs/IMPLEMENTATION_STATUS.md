@@ -126,6 +126,26 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 
 **Not checked:** No repository code or fixture code was executed; no scanner or audit engine exists. The examples are illustrative, not evidence from real audits.
 
+## Task 5 — versioned finding-report JSON Schema
+
+**Status:** complete
+
+**Acceptance criteria:** Add a versioned, tool-agnostic report schema; keep status, severity, confidence, reproduction, and verification separate; require location, detection method, evidence, and limitations; reject a `verified` claim that lacks passing verification and both patch/verification evidence; test valid and overclaimed examples.
+
+**Implemented:**
+
+- Added `schemas/finding-report.schema.json` (JSON Schema Draft 2020-12, version `1.0.0`) with enums, required fields, bounded confidence, and state-specific evidence constraints for static-only, reproduced, verified, and failed-verification reports.
+- Added Ajv 8 as a development dependency and schema examples in `tests/fixtures/report-schema-cases.json`, including valid static-only/verified structures and an invalid verified overclaim.
+- Added Ajv tests, documented schema use and its limits in the skill, and updated README installation/test notes.
+
+**Validation performed:**
+
+- `npm test` — passed, 5 tests, no Ajv strict-mode warnings.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Important limit:** Schema validity enforces structure and selected consistency rules only; it cannot establish that evidence is authentic or commands actually ran. The schema-valid `verified` example is explicitly synthetic and must never be presented as a real verification result.
+
 ## Next defined skill task
 
-Add a versioned, tool-agnostic JSON Schema for a single finding report and validate the synthetic reports against it. Keep `status`, `severity`, `confidence`, `reproduction_status`, and `verification_status` distinct; require location, method, evidence, and limitations; reject a `verified` claim when required verification evidence is missing. Acceptance: schema-valid examples pass, malformed/overclaimed examples fail, `npm test` covers both, and docs describe the contract without claiming an audit engine exists.
+Expand the report-contract test matrix to exercise every cross-field state rule: static-only cannot claim reproduction, reproduced requires reproduction evidence, failed-verification requires a failed verification state, and verified requires patch plus passed verification evidence. Add explicit negative examples for each invalid combination and positive examples for the corresponding valid forms. Keep the tests synthetic and do not execute repository code or claim the schema replaces the verification engine.

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.invalid/schemas/finding-report-1.0.0.json",
+  "title": "Sentinel Finding Report",
+  "description": "A structural report contract. Schema validity does not prove evidence authenticity or that verification gates actually ran.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "status",
+    "finding_type",
+    "severity",
+    "confidence",
+    "reproduction_status",
+    "verification_status",
+    "title",
+    "location",
+    "detection_method",
+    "evidence",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "id": { "type": "string", "minLength": 1 },
+    "example_only": { "type": "boolean" },
+    "status": {
+      "enum": [
+        "detected",
+        "triaged",
+        "investigating",
+        "reproduced",
+        "static_only",
+        "unconfirmed",
+        "patch_proposed",
+        "verifying",
+        "verified",
+        "rejected",
+        "not_reproducible",
+        "needs_human_review",
+        "duplicate",
+        "suppressed",
+        "failed_verification"
+      ]
+    },
+    "finding_type": {
+      "enum": ["security", "dependency", "secret", "bug", "reliability", "configuration"]
+    },
+    "severity": { "enum": ["critical", "high", "medium", "low", "info", "unknown"] },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "reproduction_status": {
+      "enum": ["not_attempted", "reproduced", "not_reproducible", "not_applicable"]
+    },
+    "verification_status": { "enum": ["not_attempted", "incomplete", "passed", "failed"] },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "path"],
+      "properties": {
+        "revision": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "symbol": { "type": "string", "minLength": 1 }
+      }
+    },
+    "detection_method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "detail"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "tool_version": { "type": "string" },
+        "rule_id": { "type": "string" },
+        "command": { "type": "string" },
+        "detail": { "type": "string", "minLength": 1 }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "origin", "summary"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": {
+            "enum": [
+              "scanner_finding",
+              "source_excerpt",
+              "symbol_reference",
+              "import_edge",
+              "call_edge",
+              "stack_trace",
+              "test_output",
+              "reproduction_test",
+              "coverage_data",
+              "git_blame",
+              "dependency_advisory",
+              "patch_diff",
+              "verification_result",
+              "human_confirmation"
+            ]
+          },
+          "origin": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "artifact_uri": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+          "trust_level": { "enum": ["untrusted", "tool_output", "reviewed", "system"] },
+          "redacted": { "type": "boolean" }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "static_only" } }, "required": ["status"] },
+      "then": { "properties": { "reproduction_status": { "enum": ["not_attempted", "not_reproducible", "not_applicable"] } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "reproduced" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "reproduction_status": { "const": "reproduced" },
+          "evidence": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "properties": { "type": { "enum": ["reproduction_test", "test_output", "stack_trace"] } },
+              "required": ["type"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "verified" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "verification_status": { "const": "passed" },
+          "evidence": {
+            "type": "array",
+            "allOf": [
+              { "contains": { "type": "object", "properties": { "type": { "const": "patch_diff" } }, "required": ["type"] } },
+              { "contains": { "type": "object", "properties": { "type": { "const": "verification_result" } }, "required": ["type"] } }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "failed_verification" } }, "required": ["status"] },
+      "then": { "properties": { "verification_status": { "const": "failed" } } }
+    }
+  ]
+}

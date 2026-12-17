@@ -40,6 +40,8 @@ For each material finding, report:
 - **Reproduction and verification:** exact attempts and pass/fail/incomplete results; never infer a pass.
 - **Limits and next step:** what was not checked and what would be needed next.
 
+When emitting machine-readable reports, follow `schemas/finding-report.schema.json`. Schema validation checks structure and selected status/evidence consistency only; it does not authenticate evidence or prove that a command, patch, or verification gate actually ran.
+
 ## Example fixtures
 
 Examples under `tests/fixtures/` are synthetic expected-report scenarios, not findings, scanner output, or execution evidence from a real repository. In particular, the reproduced example is hypothetical and must never be copied into an audit as an observed test result. Only actual authorized tool results can support a real finding's status.
