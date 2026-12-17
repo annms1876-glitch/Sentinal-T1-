@@ -6,6 +6,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { scanWithSemgrep } from './semgrep-scan.js';
 import { scanWithRuff } from './ruff-scan.js';
 import { createGitSnapshot, persistAudit, runGit, sha256 } from './audit-store.js';
+import { validateZipArchive } from './zip-safety.js';
 
 const schemaPath = fileURLToPath(new URL('../schemas/finding-report.schema.json', import.meta.url));
 const maxReportBytes = 1024 * 1024;
@@ -24,6 +25,7 @@ Usage:
   sentinel-auditor inspect <repository-path> [--json]
   sentinel-auditor scan <repository-path> [--json]
   sentinel-auditor audit run <repository-path> [--json]
+  sentinel-auditor validate-zip <archive.zip> [--json]
   sentinel-auditor validate-report <report.json>
   sentinel-auditor schema
 
@@ -133,6 +135,14 @@ async function main(args) {
   if (command === 'audit') {
     if (rest.length < 2 || rest.length > 3 || rest[0] !== 'run' || (rest.length === 3 && rest[2] !== '--json')) { usage(); return 2; }
     return auditRun(rest[1], rest[2] === '--json');
+  }
+  if (command === 'validate-zip') {
+    const jsonOutput = rest.at(-1) === '--json'; const paths = jsonOutput ? rest.slice(0, -1) : rest;
+    if (paths.length !== 1 || paths[0].startsWith('-')) { usage(); return 2; }
+    const result = await validateZipArchive(paths[0]);
+    if (jsonOutput) console.log(JSON.stringify(result, null, 2));
+    else console.log(result.valid ? `ZIP accepted: ${result.files} file(s), ${result.expanded_bytes} expanded byte(s)` : `ZIP rejected: ${result.reason}`);
+    return result.valid ? 0 : 1;
   }
   if (command !== 'validate-report' || rest.length !== 1 || rest[0].startsWith('-')) { usage(); return 2; }
   const reportPath = path.resolve(process.cwd(), rest[0]);

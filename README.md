@@ -8,6 +8,7 @@ Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding age
 - Synthetic expected-report scenarios and conformance tests for `static_only`, `unconfirmed`, and hypothetical `reproduced` outcomes; fixtures are explicitly not real audit evidence.
 - Versioned finding-report JSON Schema at `schemas/finding-report.schema.json`, with Ajv tests for valid reports and an invalid verification overclaim.
 - A developer CLI for read-only repository inventory, optional Semgrep/Ruff static scanning, immutable local-Git audit snapshots, local JSON audit bundles, and finding-report validation; it does not execute repository code or verify fixes.
+- A bounded ZIP safety validator that rejects traversal, absolute paths, symlinks, nested archives, encrypted entries, and oversized archives before extraction.
 - A static Vite product site describing the workflow and labeling concept data and planned capabilities.
 - Product requirements, frontend architecture, and implementation progress in `requirements.md`, `architecture.md`, and `docs/IMPLEMENTATION_STATUS.md`.
 
@@ -40,11 +41,13 @@ The local developer CLI provides bounded inventory, an opt-in static scan, and r
 node ./bin/sentinel-auditor.js inspect . --json
 node ./bin/sentinel-auditor.js scan . --json
 node ./bin/sentinel-auditor.js audit run . --json
+node ./bin/sentinel-auditor.js validate-zip ./upload.zip --json
 node ./bin/sentinel-auditor.js validate-report ./finding-report.json
 node ./bin/sentinel-auditor.js schema
 ```
 
 `inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. `scan` stages eligible files and invokes Semgrep for supported Python/JavaScript/TypeScript plus Ruff for Python; each result is `static_only`, with reproduction and verification unattempted. `audit run` pins local Git `HEAD`, scans a temporary archive, binds findings to that commit, hashes normalized evidence, and persists a JSON bundle. Its exit code is 0 only when all configured scanner results succeed; skipped/partial returns 1 and failed returns 2. Review `rules/sentinel-security.yml` and the Ruff default-rule scope before relying on coverage. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No runtime reproduction, patch, or verification command is implemented.
+`validate-zip` validates archive metadata without extracting files. It enforces 5,000 entries, 10 MiB per entry, and 100 MiB total expanded size. ZIP validation is not yet connected to a repository-ingestion API or upload store.
 
 ## Contributing
 

@@ -276,3 +276,26 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 - Persistence is a local JSON bundle, not the charter's PostgreSQL/SQLAlchemy migration layer; this is an intentionally smaller checkpoint before introducing a backend.
 - Snapshot support is local Git `HEAD` only. Remote URLs, ZIP digests, branch selection, cancellation, and restartable worker state remain unimplemented.
 - Raw scanner stdout/stderr artifacts are not separately retained; normalized evidence summaries are hashed.
+
+## Task 11 — bounded ZIP safety validation
+
+**Status:** tested
+
+**Implemented:**
+
+- Added `validate-zip <archive.zip> [--json]` using a fixed, non-repository Python ZIP metadata inspector invoked without a shell.
+- Rejects malformed archives, absolute paths, `..` traversal, symlinks, encrypted entries, nested archive suffixes, entries over 10 MiB, and archives over 5,000 entries or 100 MiB expanded size.
+- Does not extract or execute archive contents.
+- Added malicious fixtures covering traversal, absolute paths, nested archives, encrypted headers, symlinks, oversized entries, malformed files, and symlink archive paths.
+
+**Validation performed:**
+
+- `npm test` — passed, 21 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Known limitations:**
+
+- This task validates ZIP metadata only; it is not yet connected to an upload endpoint or repository ingestion flow.
+- The validator relies on `python3` and the standard-library `zipfile` module being available.
+- Remote Git/SSRF defenses, Gitleaks, OSV-Scanner, and Trivy remain next Phase 2 tasks.
