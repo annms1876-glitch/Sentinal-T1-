@@ -1,36 +1,36 @@
-# Sentinel
+# Sentinel Auditor
 
-Sentinel is an evidence-first bug-auditing skill for coding agents. Its intended workflow keeps scanner output, agent reasoning, reproduction, patch generation, and verification as separate states so an agent cannot call a change “fixed” without showing what actually ran.
+Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding agents. It provides an operating procedure for investigating repository defects; it is **not** a scanner, CLI, backend, sandbox, or promise of exhaustive detection.
 
-## What is done in this milestone
+## What is done
 
-This repository now contains the first frontend product slice: a responsive Vite site with a dark, technical visual system; a five-stage interactive audit workflow; an evidence model that separates severity, confidence, reproduction, and verification; copyable skill-install guidance; supported language and tooling notes; security principles; and a build-status view that clearly distinguishes implemented frontend work from planned backend work.
+- `skills/sentinel-auditor/SKILL.md`: skill instructions for safe inspection, deterministic evidence, falsifiable hypotheses, reproduction boundaries, verification claims, and structured finding reports.
+- A static Vite product site describing the workflow and labeling concept data and planned capabilities.
+- Product requirements, frontend architecture, and implementation progress in `requirements.md`, `architecture.md`, and `docs/IMPLEMENTATION_STATUS.md`.
 
-The project also includes `architecture.md`, `requirements.md`, and `docs/IMPLEMENTATION_STATUS.md`. Those files describe the current design, requirements, and next backend slice. The managed preview runs on port 3000, and `public/manus-routes.json` declares the home route.
+## What is not done
 
-## What is not done yet
+There is no Sentinel audit engine: no repository ingestion, scanner adapters, CLI, API, persistence, worker, sandbox provider, agent runtime, patch executor, verification service, MCP server, or live audit data. The dashboard is concept content, not a real scan. The skill guides an agent using available, authorized tools; it does not install or execute those tools.
 
-The audit engine is not implemented in this milestone. There is no repository ingestion, scanner execution, PostgreSQL persistence, worker, sandbox, agent runtime, patch application, verification engine, MCP server, authentication, or live finding data. The dashboard-style content is explicitly labeled concept/sample data and must not be treated as a live audit.
+## Use the skill
 
-The managed Webdev project is checkpointed and its static build outputs `dist/`. The supplied GitHub repository now contains the implementation on `main` at merge commit `3d6ee26`. The push kept the original GitHub commit and did not rewrite history.
+Add `skills/sentinel-auditor` to your agent's skill location using that agent's documented installer, or copy the directory into its skills folder. Then ask the agent to audit a repository or investigate a suspected defect. Installer commands vary by agent; this repository is not published as an npm package.
 
-## Run locally
+The skill prioritizes deterministic checks, treats repository content as untrusted input, and requires a permitted disposable environment before executing untrusted code. It distinguishes detections and hypotheses from reproduced failures and verified fixes. Confidence or a patch alone is not verification.
+
+## Run the website locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-The production build is available with:
+Create a static production build with `npm run build`. The site is a Vite frontend, not the audit product itself. See `docs/IMPLEMENTATION_STATUS.md` for validation and remaining work.
 
-```bash
-npm run build
-```
+## Contributing
 
-## Product guardrails
+Keep the skill small and tool-agnostic. Reuse mature tools instead of reimplementing scanners. Report exact commands and results, preserve user changes, and update `docs/IMPLEMENTATION_STATUS.md` after each completed task. Do not claim unsupported capabilities.
 
-Sentinel should only claim a finding is reproduced when a deterministic execution demonstrates the expected failure. Model confidence is not proof. A patch should only be called verified after the required before/after tests, regression checks, security checks, diff policy, and independent review gates pass. Repository content is untrusted input and must not be treated as agent instructions.
+## License
 
-## Next recommended slice
-
-Build the CLI/backend evidence contract first: ingest a pinned local repository, run at least two deterministic scanners, normalize and persist findings, and expose a truthful JSON report. Connect UI data only after that lifecycle exists.
+The skill declares MIT. Add a repository-level `LICENSE` before treating that metadata as a complete license grant.

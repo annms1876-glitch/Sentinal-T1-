@@ -59,3 +59,29 @@ Implement the CLI/backend evidence contract from the CTO spec before connecting 
 The managed Webdev project was committed and pushed to its canonical remote, and the production build declaration now points to `dist/`. The supplied GitHub checkout contains the same implementation in local commit `057eca4`; its fetch remote remains the user-provided GitHub URL, but the execution environment rewrote the push remote to the managed project and rejected the push as non-fast-forward. No force-push was attempted.
 
 The site copy was edited again to remove launch-page filler and replace slogan-like headings with direct descriptions of the workflow. The supplied GitHub repository is now pushed successfully on `main` at merge commit `3d6ee26`; the original GitHub root commit was preserved and no force-push was used.
+
+## Task 2 — reusable auditor skill and truthful onboarding
+
+**Status:** complete
+
+**Acceptance criteria:** Add a self-contained coding-agent skill for evidence-based bug auditing; make README accurately explain how to use it and distinguish the skill from the unimplemented product engine; run a project build and inspect the diff.
+
+**Implemented:**
+
+- Added `skills/sentinel-auditor/SKILL.md` with the audit workflow, evidence/state distinctions, untrusted-repository and execution boundaries, and structured finding fields.
+- Rewrote `README.md` to document the skill directory, remove the unverified `npx skills add sentinel-auditor` package command, explain that the web app is a static product site, and list engine capabilities that remain absent.
+
+**Validation performed:**
+
+- `npm ci` — passed; 15 packages audited, 0 vulnerabilities reported.
+- `npm run build` — passed with Vite 6.4.6; generated static `dist/` output.
+- `git diff --check` — passed.
+- Skill metadata and content manually inspected. Changes for this task are limited to README, the new skill directory, and this status entry.
+
+**Not checked:** No automated skill parser or audit-engine tests exist. No scanner, sandbox, or package publication was attempted. The remote GitHub push is handled as a separately authorized follow-up; historical managed deployment/push claims above were not independently verified during Task 2.
+
+## Current scope summary
+
+**Usable now:** The skill instructions can be copied into an agent's supported skills directory. The static Vite site can be built locally.
+
+**Still unimplemented:** Actual audit execution, repository ingestion, scanner adapters, a published installer package, CLI/API, persistence, worker, sandbox provider, patch executor, verification engine, MCP, and live findings. These remain future work, not implied by the website or skill instructions.
