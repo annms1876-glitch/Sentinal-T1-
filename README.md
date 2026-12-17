@@ -6,13 +6,13 @@ Sentinel is an evidence-first bug-auditing skill for coding agents. Its intended
 
 This repository now contains the first frontend product slice: a responsive Vite site with a dark, technical visual system; a five-stage interactive audit workflow; an evidence model that separates severity, confidence, reproduction, and verification; copyable skill-install guidance; supported language and tooling notes; security principles; and a build-status view that clearly distinguishes implemented frontend work from planned backend work.
 
-The project also includes `architecture.md`, `requirements.md`, and `docs/IMPLEMENTATION_STATUS.md` so future work can proceed in small, documented vertical slices. The managed preview is configured on port 3000, and `public/manus-routes.json` declares the home route.
+The project also includes `architecture.md`, `requirements.md`, and `docs/IMPLEMENTATION_STATUS.md`. Those files describe the current design, requirements, and next backend slice. The managed preview runs on port 3000, and `public/manus-routes.json` declares the home route.
 
 ## What is not done yet
 
 The audit engine is not implemented in this milestone. There is no repository ingestion, scanner execution, PostgreSQL persistence, worker, sandbox, agent runtime, patch application, verification engine, MCP server, authentication, or live finding data. The dashboard-style content is explicitly labeled concept/sample data and must not be treated as a live audit.
 
-The managed Webdev project is checkpointed and its static build is configured to output `dist/`. The supplied GitHub checkout also contains the complete implementation in local commit `057eca4`; no force-push was attempted when the environment rejected the push remote as non-fast-forward.
+The managed Webdev project is checkpointed and its static build outputs `dist/`. The supplied GitHub checkout contains the same implementation in local commits `057eca4` and `995041e`.
 
 ## Run locally
 
