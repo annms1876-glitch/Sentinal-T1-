@@ -199,7 +199,7 @@ test('scan exposes missing scanners as skipped rather than clean', () => {
     env: { ...process.env, PATH: '' },
     timeout: 5000,
   });
-  assert.equal(scanned.status, 0, scanned.stderr);
+  assert.equal(scanned.status, 1, scanned.stderr);
   const result = JSON.parse(scanned.stdout);
   assert.equal(result.status, 'skipped');
   assert.ok(result.scanners.every((scanner) => scanner.status !== 'success'));

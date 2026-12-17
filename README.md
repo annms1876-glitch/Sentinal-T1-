@@ -7,13 +7,13 @@ Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding age
 - `skills/sentinel-auditor/SKILL.md`: skill instructions for safe inspection, deterministic evidence, falsifiable hypotheses, reproduction boundaries, verification claims, and structured finding reports.
 - Synthetic expected-report scenarios and conformance tests for `static_only`, `unconfirmed`, and hypothetical `reproduced` outcomes; fixtures are explicitly not real audit evidence.
 - Versioned finding-report JSON Schema at `schemas/finding-report.schema.json`, with Ajv tests for valid reports and an invalid verification overclaim.
-- A read-only developer CLI for repository inventory, optional Semgrep/Ruff static scanning, and finding-report validation; it does not execute repository code or verify fixes.
+- A developer CLI for read-only repository inventory, optional Semgrep/Ruff static scanning, immutable local-Git audit snapshots, local JSON audit bundles, and finding-report validation; it does not execute repository code or verify fixes.
 - A static Vite product site describing the workflow and labeling concept data and planned capabilities.
 - Product requirements, frontend architecture, and implementation progress in `requirements.md`, `architecture.md`, and `docs/IMPLEMENTATION_STATUS.md`.
 
 ## What is not done
 
-There is no full Sentinel audit engine: no repository ingestion service, API, persistence, worker, sandbox provider, patch executor, verification service, MCP server, or live audit data. The local CLI offers optional Semgrep and Ruff static adapters but does not install either tool, run repository scripts, reproduce findings, or verify fixes. The report validator checks structure and selected status/evidence consistency only. The dashboard is concept content, not a real scan.
+There is no full Sentinel audit engine: no repository ingestion service, API, PostgreSQL persistence, worker, sandbox provider, patch executor, verification service, MCP server, or live dashboard data. The local CLI offers optional Semgrep and Ruff static adapters plus a local-Git `audit run` checkpoint that persists JSON under `.sentinel/audits/`; it does not install tools, run repository scripts, reproduce findings, or verify fixes. The report validator checks structure and selected status/evidence consistency only. The dashboard is concept content, not a live scan.
 
 ## Use the skill
 
@@ -39,11 +39,12 @@ The local developer CLI provides bounded inventory, an opt-in static scan, and r
 ```bash
 node ./bin/sentinel-auditor.js inspect . --json
 node ./bin/sentinel-auditor.js scan . --json
+node ./bin/sentinel-auditor.js audit run . --json
 node ./bin/sentinel-auditor.js validate-report ./finding-report.json
 node ./bin/sentinel-auditor.js schema
 ```
 
-`inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. `scan` stages eligible files and invokes Semgrep for supported Python/JavaScript/TypeScript plus Ruff for Python; each result is `static_only`, with reproduction and verification unattempted. The report's `success`, `partial`, `failed`, or `skipped` status and per-scanner results distinguish tool availability from findings. Review `rules/sentinel-security.yml` and the Ruff default-rule scope before relying on coverage. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No runtime `audit`, patch, or verification command is implemented.
+`inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. `scan` stages eligible files and invokes Semgrep for supported Python/JavaScript/TypeScript plus Ruff for Python; each result is `static_only`, with reproduction and verification unattempted. `audit run` pins local Git `HEAD`, scans a temporary archive, binds findings to that commit, hashes normalized evidence, and persists a JSON bundle. Its exit code is 0 only when all configured scanner results succeed; skipped/partial returns 1 and failed returns 2. Review `rules/sentinel-security.yml` and the Ruff default-rule scope before relying on coverage. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No runtime reproduction, patch, or verification command is implemented.
 
 ## Contributing
 

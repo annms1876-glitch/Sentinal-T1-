@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.sentinel/
 .DS_Store
 .env
 .env.*

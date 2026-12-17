@@ -82,9 +82,9 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 
 ## Current scope summary
 
-**Usable now:** The skill instructions can be copied into an agent's supported skills directory. The static Vite site can be built locally.
+**Usable now:** The skill instructions can be copied into an agent's supported skills directory. The static Vite site can be built locally. The CLI can inventory repositories, run bounded optional Semgrep/Ruff scans, pin local Git `HEAD`, and persist a truthful local JSON audit bundle.
 
-**Still unimplemented:** Actual audit execution, repository ingestion, scanner adapters, a published installer package, CLI/API, persistence, worker, sandbox provider, patch executor, verification engine, MCP, and live findings. These remain future work, not implied by the website or skill instructions.
+**Still unimplemented:** PostgreSQL/API persistence, remote/ZIP ingestion, worker restart orchestration, sandbox provider, patch executor, verification engine, MCP, and live findings UI. These remain future work, not implied by the website or skill instructions.
 
 ## Task 3 — honest skill onboarding and prototype conformance
 
@@ -250,3 +250,29 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 **Remaining / not checked:**
 
 - Tree-sitter indexing, Gitleaks, OSV-Scanner, Trivy, storage, pinned revisions, runtime sandbox, reproduction, patching, and verification are not implemented. No production-grade isolation or exhaustive detection claim is made.
+
+## Task 10 — immutable local audit bundle vertical slice
+
+**Status:** partially_implemented
+
+**Implemented:**
+
+- Added `audit run <repository-path> [--json]` to pin the exact `HEAD` commit, scan a temporary `git archive` snapshot, abort if `HEAD` changes during the run, and remove the snapshot afterward.
+- Added stable revision-bound finding IDs/fingerprints and SHA-256 evidence hashes.
+- Persisted audit records under `.sentinel/audits/` with scanner states, limitations, revision identity, normalized findings, evidence, and an explicit `source_scripts_executed: false` marker.
+- Preserved truthful skipped/partial/failed scanner states; skipped scanners return a non-zero audit status and are not represented as clean.
+- Added an integration test using a disposable Git repository and a mocked Semgrep binary; the test reloads the persisted JSON in a separate file read.
+
+**Validation performed:**
+
+- `npm ci` — passed; 20 packages audited, 0 vulnerabilities.
+- `npm test` — passed, 18 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+- `node ./bin/sentinel-auditor.js audit run . --json` — ran against this Git repository and persisted a `skipped` audit because Semgrep was unavailable; no clean result was claimed.
+
+**Known limitations:**
+
+- Persistence is a local JSON bundle, not the charter's PostgreSQL/SQLAlchemy migration layer; this is an intentionally smaller checkpoint before introducing a backend.
+- Snapshot support is local Git `HEAD` only. Remote URLs, ZIP digests, branch selection, cancellation, and restartable worker state remain unimplemented.
+- Raw scanner stdout/stderr artifacts are not separately retained; normalized evidence summaries are hashed.
