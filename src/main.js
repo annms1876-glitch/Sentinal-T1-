@@ -83,7 +83,8 @@ app.innerHTML = `
       <span class="brand-name">sentinel</span>
       <span class="brand-tag">agent skill</span>
     </a>
-    <nav class="main-nav" aria-label="Main navigation">
+    <button class="mobile-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav"><span aria-hidden="true">☰</span></button>
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
       <a href="#method">Method</a>
       <a href="#evidence">Evidence</a>
       <a href="#install">Install</a>
@@ -102,7 +103,7 @@ app.innerHTML = `
           <a class="button button-primary" href="#install">Install the skill <span>${icons.arrow}</span></a>
           <a class="text-link" href="#method">Read the method <span>↓</span></a>
         </div>
-        <div class="hero-note"><span class="note-bar"></span><span>Frontend slice live</span><span class="note-separator">/</span><span>Audit engine planned</span></div>
+        <div class="hero-note"><span class="note-bar"></span><span>Local scanner slice</span><span class="note-separator">/</span><span>Full audit lifecycle planned</span></div>
       </div>
       <div class="hero-art" aria-label="Concept preview of a Sentinel audit record">
         <div class="art-topline"><span>sentinel / audit preview</span><span class="art-live"><i></i> concept data</span></div>
@@ -135,9 +136,9 @@ app.innerHTML = `
       <div class="section-heading-row"><div><h2>Five states. One audit trail.</h2><p class="section-intro">The workflow records detection, explanation, reproduction, patching, and verification as different events.</p></div><span class="corner-label">STATE MACHINE / V1</span></div>
       <div class="workflow-layout">
         <div class="workflow-tabs" role="tablist" aria-label="Audit workflow stages">
-          ${workflow.map((item, index) => `<button class="workflow-tab ${index === 0 ? 'active' : ''}" role="tab" aria-selected="${index === 0}" aria-controls="workflow-panel" data-step="${item.id}"><span class="tab-index">${item.index}</span><span><strong>${item.label}</strong><small>${item.phase}</small></span><span class="tab-arrow">${index === workflow.length - 1 ? '↗' : '→'}</span></button>`).join('')}
+          ${workflow.map((item, index) => `<button class="workflow-tab ${index === 0 ? 'active' : ''}" id="workflow-tab-${item.id}" role="tab" aria-selected="${index === 0}" tabindex="${index === 0 ? '0' : '-1'}" aria-controls="workflow-panel" data-step="${item.id}"><span class="tab-index">${item.index}</span><span><strong>${item.label}</strong><small>${item.phase}</small></span><span class="tab-arrow">${index === workflow.length - 1 ? '↗' : '→'}</span></button>`).join('')}
         </div>
-        <div class="workflow-panel" id="workflow-panel" role="tabpanel">
+        <div class="workflow-panel" id="workflow-panel" role="tabpanel" aria-labelledby="workflow-tab-scan" tabindex="0">
           <div class="panel-heading"><span class="status-chip mint" id="workflow-status">DETECTED</span><span class="mono-label" id="workflow-phase">DETERMINISTIC FIRST</span></div>
           <h3 id="workflow-title">Find candidates without pretending they are bugs.</h3>
           <p id="workflow-body">Run the tools your repository already trusts. Normalize their output, retain the rule ID, and keep the original artifact available for review.</p>
@@ -163,7 +164,7 @@ app.innerHTML = `
       <div class="section-kicker"><span>03</span><span>Put it to work</span></div>
       <div class="install-layout">
         <div><h2>Give your agent<br /><em>a stricter audit path.</em></h2><p class="section-intro">Copy the skill folder from this repository into your coding agent's documented skills directory. Folder conventions vary by agent.</p><div class="install-trust"><span>${icons.check}</span><span>Uses the skill file included in this repository</span></div><div class="install-trust"><span>${icons.check}</span><span>No unpublished package or audit service required</span></div></div>
-        <div class="code-card"><div class="code-top"><span><i></i><i></i><i></i></span><span class="mono-label">SKILL / REPOSITORY PATH</span><button class="copy-button" type="button" data-copy="skills/sentinel-auditor/"><span class="copy-icon">${icons.copy}</span><span class="copy-label">Copy path</span></button></div><pre><code><span class="code-muted"># from the repository root, copy this folder</span>
+        <div class="code-card"><div class="code-top"><span><i></i><i></i><i></i></span><span class="mono-label">SKILL / REPOSITORY PATH</span><button class="copy-button" type="button" data-copy="skills/sentinel-auditor/"><span class="copy-icon">${icons.copy}</span><span class="copy-label" aria-live="polite">Copy path</span></button></div><pre><code><span class="code-muted"># from the repository root, copy this folder</span>
 <span class="code-green">skills/sentinel-auditor/</span>
 
 <span class="code-muted"># then ask your coding agent</span>
@@ -173,7 +174,7 @@ app.innerHTML = `
 
     <section class="surface section-shell">
       <div class="surface-head"><div><div class="section-kicker"><span>04</span><span>Existing tools first</span></div><h2>Use the tools<br />you already run.</h2></div><p class="section-intro">Deterministic integrations come first. Agent reasoning adds context; it does not replace a scanner, test runner, or human approval.</p></div>
-      <div class="tool-surface"><div class="tool-row"><span class="tool-language">Languages</span><div class="tool-pills"><span>Python</span><span>JavaScript</span><span>TypeScript</span></div></div><div class="tool-row"><span class="tool-language">Core checks</span><div class="tool-pills"><span class="active-tool">Semgrep <b>ready path</b></span><span class="active-tool">Ruff <b>ready path</b></span><span class="active-tool">pytest <b>ready path</b></span><span class="planned-tool">Gitleaks <b>planned</b></span><span class="planned-tool">OSV-Scanner <b>planned</b></span><span class="planned-tool">Trivy <b>optional / planned</b></span></div></div></div>
+      <div class="tool-surface"><div class="tool-row"><span class="tool-language">Languages</span><div class="tool-pills"><span>Python</span><span>JavaScript</span><span>TypeScript</span></div></div><div class="tool-row"><span class="tool-language">Core checks</span><div class="tool-pills"><span class="active-tool">Semgrep <b>adapter built · install separately</b></span><span class="active-tool">Ruff <b>adapter built · install separately</b></span><span class="planned-tool">pytest <b>not run by this CLI</b></span><span class="planned-tool">Gitleaks <b>planned</b></span><span class="planned-tool">OSV-Scanner <b>planned</b></span><span class="planned-tool">Trivy <b>optional / planned</b></span></div></div></div>
     </section>
 
     <section class="principles section-shell">
@@ -183,7 +184,7 @@ app.innerHTML = `
 
     <section class="status section-shell" id="status">
       <div class="section-kicker"><span>06</span><span>Build status</span></div>
-      <div class="status-layout"><div><h2>Frontend now.<br /><em>Audit engine next.</em></h2><p class="section-intro">This website is the first frontend slice of the Sentinel repository. The backend evidence engine still needs to be built and tested.</p><a class="text-link" href="https://github.com/annms1876-glitch/Sentinal-T1-" target="_blank" rel="noreferrer">Follow the repository <span>↗</span></a></div><div class="status-card"><div class="status-card-head"><span class="status-chip mint">FRONTEND SLICE</span><span class="mono-label">17 DEC 2026</span></div><div class="status-item done"><span class="status-check">${icons.check}</span><div><strong>Product surface and interaction model</strong><small>Implemented in this preview</small></div><span class="status-mark">DONE</span></div><div class="status-item"><span class="status-ring"></span><div><strong>Ingestion + deterministic scanner adapters</strong><small>Next backend vertical slice</small></div><span class="status-mark planned">NEXT</span></div><div class="status-item"><span class="status-ring"></span><div><strong>Sandbox reproduction + patch verification</strong><small>Required before “verified” claims</small></div><span class="status-mark planned">PLANNED</span></div><div class="status-item"><span class="status-ring"></span><div><strong>Agent-facing MCP tools</strong><small>Later milestone, after core lifecycle</small></div><span class="status-mark planned">PLANNED</span></div></div></div>
+      <div class="status-layout"><div><h2>Local scanners now.<br /><em>Full lifecycle next.</em></h2><p class="section-intro">The local CLI can run bounded Semgrep and Ruff checks. Repository ingestion, persistent evidence, isolated reproduction, patching, and verification remain future work.</p><a class="text-link" href="https://github.com/annms1876-glitch/Sentinal-T1-" target="_blank" rel="noreferrer">Follow the repository <span>↗</span></a></div><div class="status-card"><div class="status-card-head"><span class="status-chip mint">LOCAL SCANNER SLICE</span><span class="mono-label">18 DEC 2026</span></div><div class="status-item done"><span class="status-check">${icons.check}</span><div><strong>Skill, report contract, and read-only CLI</strong><small>Implemented in this repository</small></div><span class="status-mark">DONE</span></div><div class="status-item done"><span class="status-check">${icons.check}</span><div><strong>Semgrep + Ruff adapters</strong><small>Optional tools; install separately</small></div><span class="status-mark">DONE</span></div><div class="status-item"><span class="status-ring"></span><div><strong>Sandbox reproduction + patch verification</strong><small>Required before “verified” claims</small></div><span class="status-mark planned">PLANNED</span></div><div class="status-item"><span class="status-ring"></span><div><strong>Agent-facing MCP tools</strong><small>Later milestone, after core lifecycle</small></div><span class="status-mark planned">PLANNED</span></div></div></div>
     </section>
 
     <section class="final-cta section-shell"><div class="final-rule"></div><p class="eyebrow"><span class="eyebrow-dot"></span> Start with the boundary</p><h2>Require a test<br /><em>before “fixed”.</em></h2><a class="button button-primary" href="#install">Install the skill <span>${icons.arrow}</span></a><p class="final-caption">Evidence first. Human approval before merge.</p></section>
@@ -199,7 +200,9 @@ const setWorkflow = (stepId) => {
     const active = tab.dataset.step === selected.id;
     tab.classList.toggle('active', active);
     tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
   });
+  document.querySelector('#workflow-panel').setAttribute('aria-labelledby', `workflow-tab-${selected.id}`);
   const status = document.querySelector('#workflow-status');
   status.textContent = selected.status.toUpperCase();
   status.className = `status-chip ${selected.color}`;
@@ -212,21 +215,59 @@ const setWorkflow = (stepId) => {
   document.querySelector('#workflow-count').textContent = `${String(selectedIndex + 1).padStart(2, '0')} / 05`;
 };
 
-document.querySelectorAll('.workflow-tab').forEach((tab) => tab.addEventListener('click', () => setWorkflow(tab.dataset.step)));
+const workflowTabs = [...document.querySelectorAll('.workflow-tab')];
+workflowTabs.forEach((tab) => tab.addEventListener('click', () => setWorkflow(tab.dataset.step)));
+document.querySelector('.workflow-tabs').addEventListener('keydown', (event) => {
+  const current = workflowTabs.indexOf(document.activeElement);
+  const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    const target = workflowTabs[event.key === 'Home' ? 0 : workflowTabs.length - 1];
+    target.focus();
+    setWorkflow(target.dataset.step);
+  } else if (step && current >= 0) {
+    event.preventDefault();
+    const target = workflowTabs[(current + step + workflowTabs.length) % workflowTabs.length];
+    target.focus();
+    setWorkflow(target.dataset.step);
+  }
+});
+
+const mobileNavToggle = document.querySelector('.mobile-nav-toggle');
+const mainNav = document.querySelector('#main-nav');
+mobileNavToggle.addEventListener('click', () => {
+  const open = mobileNavToggle.getAttribute('aria-expanded') !== 'true';
+  mobileNavToggle.setAttribute('aria-expanded', String(open));
+  mobileNavToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  mainNav.classList.toggle('open', open);
+});
+mainNav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
+  mobileNavToggle.setAttribute('aria-expanded', 'false');
+  mobileNavToggle.setAttribute('aria-label', 'Open navigation');
+  mainNav.classList.remove('open');
+}));
+mobileNavToggle.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    mobileNavToggle.setAttribute('aria-expanded', 'false');
+    mobileNavToggle.setAttribute('aria-label', 'Open navigation');
+    mainNav.classList.remove('open');
+  }
+});
 
 document.querySelector('.copy-button').addEventListener('click', async (event) => {
   const button = event.currentTarget;
   const command = button.dataset.copy;
   try {
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.');
     await navigator.clipboard.writeText(command);
     button.querySelector('.copy-label').textContent = 'Copied';
     button.classList.add('copied');
     window.setTimeout(() => {
-      button.querySelector('.copy-label').textContent = 'Copy';
+      button.querySelector('.copy-label').textContent = 'Copy path';
       button.classList.remove('copied');
     }, 1800);
   } catch {
-    button.querySelector('.copy-label').textContent = 'Select manually';
-    window.setTimeout(() => { button.querySelector('.copy-label').textContent = 'Copy'; }, 2200);
+    button.querySelector('.copy-label').textContent = 'Copy unavailable — select path';
+    window.setTimeout(() => { button.querySelector('.copy-label').textContent = 'Copy path'; }, 3000);
   }
 });

@@ -44,7 +44,7 @@
       ]
     },
     "finding_type": {
-      "enum": ["security", "dependency", "secret", "bug", "reliability", "configuration"]
+      "enum": ["security", "dependency", "secret", "bug", "reliability", "configuration", "code_quality"]
     },
     "severity": { "enum": ["critical", "high", "medium", "low", "info", "unknown"] },
     "confidence": {

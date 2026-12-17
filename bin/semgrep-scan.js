@@ -109,7 +109,7 @@ export async function scanWithSemgrep(repositoryPath) {
   const files = await collectFiles(root);
   if (!files.length) {
     return {
-      kind: 'static_security_scan', status: 'success', scanner: 'semgrep', files_scanned: 0, findings: [],
+      kind: 'static_security_scan', status: 'skipped', scanner: 'semgrep', files_scanned: 0, findings: [],
       limitations: ['No supported Python/JavaScript/TypeScript files were found.', 'No repository commands were executed.'],
     };
   }

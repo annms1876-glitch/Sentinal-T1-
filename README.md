@@ -7,13 +7,13 @@ Sentinel Auditor is a reusable, evidence-first bug-auditing skill for coding age
 - `skills/sentinel-auditor/SKILL.md`: skill instructions for safe inspection, deterministic evidence, falsifiable hypotheses, reproduction boundaries, verification claims, and structured finding reports.
 - Synthetic expected-report scenarios and conformance tests for `static_only`, `unconfirmed`, and hypothetical `reproduced` outcomes; fixtures are explicitly not real audit evidence.
 - Versioned finding-report JSON Schema at `schemas/finding-report.schema.json`, with Ajv tests for valid reports and an invalid verification overclaim.
-- A small read-only developer CLI to validate a finding report or print the schema; it does not audit repositories.
+- A read-only developer CLI for repository inventory, optional Semgrep/Ruff static scanning, and finding-report validation; it does not execute repository code or verify fixes.
 - A static Vite product site describing the workflow and labeling concept data and planned capabilities.
 - Product requirements, frontend architecture, and implementation progress in `requirements.md`, `architecture.md`, and `docs/IMPLEMENTATION_STATUS.md`.
 
 ## What is not done
 
-There is no full Sentinel audit engine: no repository ingestion service, API, persistence, worker, sandbox provider, patch executor, verification service, MCP server, or live audit data. The local CLI includes a Semgrep static-scan adapter but does not install Semgrep, run repository scripts, reproduce findings, or verify fixes. The report validator checks structure and selected status/evidence consistency only. The dashboard is concept content, not a real scan.
+There is no full Sentinel audit engine: no repository ingestion service, API, persistence, worker, sandbox provider, patch executor, verification service, MCP server, or live audit data. The local CLI offers optional Semgrep and Ruff static adapters but does not install either tool, run repository scripts, reproduce findings, or verify fixes. The report validator checks structure and selected status/evidence consistency only. The dashboard is concept content, not a real scan.
 
 ## Use the skill
 
@@ -34,7 +34,7 @@ Create a static production build with `npm run build`. The site is a Vite fronte
 
 Run the skill/install and report-schema checks with `npm test` (Node.js built-in test runner; Ajv is installed as a development dependency by `npm ci`).
 
-The local developer CLI provides bounded inventory, an opt-in static scan, and report validation. Install Semgrep separately and make it available on `PATH` before using `scan`; no scanner is installed automatically. The scan uses only Sentinel-owned local rules and a bounded temporary copy of supported Python/JavaScript/TypeScript files. It does not run repository commands.
+The local developer CLI provides bounded inventory, an opt-in static scan, and report validation. Install Semgrep and/or Ruff separately and make each available on `PATH`; no scanner is installed automatically. `scan` uses Sentinel-owned Semgrep rules and Ruff's isolated default Python lint rules against bounded temporary source copies. It never runs repository commands. Each tool's status is reported independently; missing tools or unsupported languages are marked `skipped`, never represented as a clean scan.
 
 ```bash
 node ./bin/sentinel-auditor.js inspect . --json
@@ -43,7 +43,7 @@ node ./bin/sentinel-auditor.js validate-report ./finding-report.json
 node ./bin/sentinel-auditor.js schema
 ```
 
-`inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. `scan` reads eligible source files into a temporary staging directory and runs Semgrep static analysis only; each result is `static_only`, with reproduction and verification unattempted. Review rules and limitations in `rules/sentinel-security.yml`. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No runtime `audit`, patch, or verification command is implemented.
+`inspect` counts files and recognizes project markers by filename/extension only; it does not read source contents. `scan` stages eligible files and invokes Semgrep for supported Python/JavaScript/TypeScript plus Ruff for Python; each result is `static_only`, with reproduction and verification unattempted. The report's `success`, `partial`, `failed`, or `skipped` status and per-scanner results distinguish tool availability from findings. Review `rules/sentinel-security.yml` and the Ruff default-rule scope before relying on coverage. Report validation checks structure and selected status/evidence consistency, not evidence authenticity or whether verification actually ran. No runtime `audit`, patch, or verification command is implemented.
 
 ## Contributing
 

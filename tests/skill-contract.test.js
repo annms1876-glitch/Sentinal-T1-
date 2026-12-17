@@ -36,7 +36,7 @@ test('skill preserves repository safety boundaries', () => {
   assert.match(skill, /permitted disposable sandbox/i);
   assert.match(skill, /Do not edit, commit, push/i);
   assert.match(skill, /Never reveal secrets/i);
-  assert.match(skill, /requires Semgrep installed separately/i);
+  assert.match(skill, /Semgrep and Ruff when installed separately/i);
   assert.match(skill, /does not execute repository code/i);
 });
 
@@ -44,6 +44,8 @@ test('website and README use the repository-local skill path, not an unpublished
   assert.ok(website.includes('data-copy="skills/sentinel-auditor/"'));
   assert.match(website, /copy the skill folder from this repository/i);
   assert.match(website, /This website explains the skill; it does not run audits/i);
+  assert.match(website, /mobile-nav-toggle/);
+  assert.match(website, /ArrowRight/);
   assert.ok(readme.includes('skills/sentinel-auditor'));
   assert.doesNotMatch(website, /npx skills add sentinel-auditor/);
 });
@@ -169,7 +171,7 @@ test('CLI fails closed on malformed, missing, oversized, or unsupported inputs',
     assert.equal(extra.status, 2);
     assert.match(extra.stdout, /Usage:/);
 
-    const unknown = spawnSync(process.execPath, [cliPath, 'scan', repoPath], { cwd: repoPath, encoding: 'utf8' });
+    const unknown = spawnSync(process.execPath, [cliPath, 'unknown-command'], { cwd: repoPath, encoding: 'utf8' });
     assert.equal(unknown.status, 2);
   } finally {
     await rm(tempDir, { recursive: true, force: true });
@@ -190,7 +192,21 @@ test('inspect inventories this real repository without reading or executing sour
   assert.match(inventory.limitations.join(' '), /not a bug\/security audit/i);
 });
 
-test('static scan normalizes trusted scanner output and never executes target project scripts', async () => {
+test('scan exposes missing scanners as skipped rather than clean', () => {
+  const scanned = spawnSync(process.execPath, [cliPath, 'scan', repoPath, '--json'], {
+    cwd: repoPath,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: '' },
+    timeout: 5000,
+  });
+  assert.equal(scanned.status, 0, scanned.stderr);
+  const result = JSON.parse(scanned.stdout);
+  assert.equal(result.status, 'skipped');
+  assert.ok(result.scanners.every((scanner) => scanner.status !== 'success'));
+  assert.match(result.limitations.join(' '), /do not imply a clean scan/i);
+});
+
+test('scan normalizes Semgrep and Ruff findings without executing target project scripts', async () => {
   const tempDir = await mkdtemp(path.join(tmpdir(), 'sentinel-scan-test-'));
   try {
     const target = path.join(tempDir, 'target');
@@ -199,9 +215,13 @@ test('static scan normalizes trusted scanner output and never executes target pr
     await mkdir(fakeBin);
     await writeFile(path.join(target, 'package.json'), JSON.stringify({ scripts: { preinstall: 'touch SHOULD_NOT_EXIST' } }));
     await writeFile(path.join(target, 'src', 'example.js'), 'eval(userInput);\n');
+    await writeFile(path.join(target, 'src', 'example.py'), 'import os\n');
     const mockSemgrep = path.join(fakeBin, 'semgrep');
-    await writeFile(mockSemgrep, `#!${process.execPath}\nconst file = process.argv.at(-1);\nconsole.log(JSON.stringify({ version: 'mock-semgrep', errors: [], results: [{ path: file, start: { line: 1 }, end: { line: 1 }, check_id: 'sentinel.javascript.dynamic-eval', extra: { severity: 'ERROR', message: 'Dynamic evaluation', lines: 'eval(userInput);' } }] }));\n`);
+    await writeFile(mockSemgrep, `#!${process.execPath}\nconst file = process.argv.find((arg) => arg.endsWith('.js'));\nconsole.log(JSON.stringify({ version: 'mock-semgrep', errors: [], results: [{ path: file, start: { line: 1 }, end: { line: 1 }, check_id: 'sentinel.javascript.dynamic-eval', extra: { severity: 'ERROR', message: 'Dynamic evaluation', lines: 'eval(userInput);' } }] }));\n`);
     await chmod(mockSemgrep, 0o755);
+    const mockRuff = path.join(fakeBin, 'ruff');
+    await writeFile(mockRuff, `#!${process.execPath}\nif (process.argv[2] === '--version') console.log('ruff mock-ruff'); else console.log(JSON.stringify([{ code: 'F401', message: 'Unused import', filename: process.argv.at(-1), location: { row: 1, column: 1 }, end_location: { row: 1, column: 10 } }]));\n`);
+    await chmod(mockRuff, 0o755);
 
     const scanned = spawnSync(process.execPath, [cliPath, 'scan', target, '--json'], {
       cwd: repoPath,
@@ -212,15 +232,20 @@ test('static scan normalizes trusted scanner output and never executes target pr
     assert.equal(scanned.status, 0, scanned.stderr);
     const result = JSON.parse(scanned.stdout);
     assert.equal(result.kind, 'static_security_scan');
+    assert.equal(result.status, 'success');
     assert.equal(result.scanner_version, 'mock-semgrep');
-    assert.equal(result.findings.length, 1);
-    const finding = result.findings[0];
-    assert.equal(finding.status, 'static_only');
-    assert.equal(finding.reproduction_status, 'not_attempted');
-    assert.equal(finding.verification_status, 'not_attempted');
-    assert.equal(finding.location.path, 'src/example.js');
-    assert.equal(finding.location.revision, 'working-tree (unpinned)');
-    assert.equal(validateFindingReport(finding), true, JSON.stringify(validateFindingReport.errors));
+    assert.equal(result.findings.length, 2);
+    assert.deepEqual(result.scanners.map(({ status }) => status), ['success', 'success']);
+    const semgrepFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Semgrep');
+    const ruffFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Ruff');
+    assert.equal(semgrepFinding.status, 'static_only');
+    assert.equal(semgrepFinding.reproduction_status, 'not_attempted');
+    assert.equal(semgrepFinding.verification_status, 'not_attempted');
+    assert.equal(semgrepFinding.location.path, 'src/example.js');
+    assert.equal(semgrepFinding.location.revision, 'working-tree (unpinned)');
+    assert.equal(ruffFinding.finding_type, 'code_quality');
+    assert.equal(ruffFinding.location.path, 'src/example.py');
+    for (const finding of result.findings) assert.equal(validateFindingReport(finding), true, JSON.stringify(validateFindingReport.errors));
     assert.equal(await import('node:fs/promises').then(({ access }) => access(path.join(target, 'SHOULD_NOT_EXIST')).then(() => true, () => false)), false);
   } finally {
     await rm(tempDir, { recursive: true, force: true });

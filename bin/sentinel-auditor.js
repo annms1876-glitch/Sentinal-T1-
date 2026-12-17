@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { scanWithSemgrep } from './semgrep-scan.js';
+import { scanWithRuff } from './ruff-scan.js';
 
 const schemaPath = fileURLToPath(new URL('../schemas/finding-report.schema.json', import.meta.url));
 const maxReportBytes = 1024 * 1024;
@@ -26,8 +27,8 @@ Usage:
 
 inspect reads directory entries only and reports project markers/file-type counts.
 It does not read source files, execute tools, or identify bugs.
-scan invokes installed Semgrep on a bounded temporary copy using Sentinel-owned rules.
-It runs static analysis only; it does not run repository scripts or verify findings.
+scan invokes available Semgrep and Ruff binaries on bounded temporary copies.
+Missing scanners are reported as skipped; no repository scripts are executed.
 validate-report checks JSON structure and selected status/evidence consistency.
 It does not scan repositories or prove that evidence or verification is genuine.`);
 }
@@ -121,10 +122,26 @@ async function main(args) {
       usage();
       return 2;
     }
-    const result = await scanWithSemgrep(paths[0]);
+    const results = await Promise.all([
+      scanWithSemgrep(paths[0]).catch((error) => ({ scanner: 'semgrep', status: /not installed or not available on PATH/i.test(error.message) ? 'skipped' : 'failed', files_scanned: 0, findings: [], reason: error.message.slice(0, 500) })),
+      scanWithRuff(paths[0]).catch((error) => ({ scanner: 'ruff', status: /not installed or not available on PATH/i.test(error.message) ? 'skipped' : 'failed', files_scanned: 0, findings: [], reason: error.message.slice(0, 500) })),
+    ]);
+    const available = results.filter((scanner) => scanner.status === 'success');
+    const result = {
+      kind: 'static_security_scan',
+      status: available.length === 0 ? (results.some((scanner) => scanner.status === 'failed') ? 'failed' : 'skipped') : (available.length === results.length ? 'success' : 'partial'),
+      scanner: 'Semgrep + Ruff',
+      ...(available[0]?.scanner_version ? { scanner_version: available[0].scanner_version } : {}),
+      target: path.resolve(paths[0]),
+      files_scanned: Math.max(...results.map((scanner) => scanner.files_scanned)),
+      scanners: results.map(({ scanner, status, scanner_version, files_scanned, reason }) => ({ name: scanner, status, ...(scanner_version ? { version: scanner_version } : {}), files_scanned, ...(reason ? { reason } : {}) })),
+      findings: results.flatMap((scanner) => scanner.findings),
+      limitations: ['Semgrep uses only Sentinel-owned local rules; Ruff uses isolated default Python lint rules.', 'Unavailable scanners are skipped and do not imply a clean scan.', 'Findings are static-only; no repository commands, runtime reproduction, or patch verification were performed.'],
+    };
     if (jsonOutput) console.log(JSON.stringify(result, null, 2));
     else {
-      console.log(`Static scan (${result.scanner} ${result.scanner_version ?? ''}): ${result.findings.length} candidate(s) in ${result.files_scanned} file(s)`);
+      console.log(`Static scan (${result.status}): ${result.findings.length} candidate(s) in ${result.files_scanned} file(s)`);
+      for (const scanner of result.scanners) console.log(`Scanner ${scanner.name}: ${scanner.status}${scanner.version ? ` (${scanner.version})` : ''}${scanner.reason ? ` — ${scanner.reason}` : ''}`);
       for (const finding of result.findings) console.log(`${finding.severity} ${finding.location.path}:${finding.location.start_line} ${finding.title} [${finding.status}]`);
       for (const limitation of result.limitations) console.log(`Limit: ${limitation}`);
     }

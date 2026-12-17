@@ -46,7 +46,7 @@ If the local Sentinel CLI is available, validate a completed report with `sentin
 
 For bounded repository orientation, `sentinel-auditor inspect <repository-path> --json` reports root project markers and file-extension counts. When the package is not installed, run `node ./bin/sentinel-auditor.js inspect <repository-path> --json` from this repository. It skips symlinks/common generated directories and does not read source contents or execute commands. Treat its output as inventory only, not audit evidence or a finding.
 
-The optional `sentinel-auditor scan <repository-path> --json` command requires Semgrep installed separately. It scans a bounded temporary copy with Sentinel-owned local rules only and returns static candidates. It does not execute repository code; every result remains `static_only`, with reproduction and verification unattempted. Missing Semgrep is an error, not a clean scan. Review `rules/sentinel-security.yml` before relying on its narrow coverage.
+The optional `sentinel-auditor scan <repository-path> --json` command uses Semgrep and Ruff when installed separately. Semgrep uses Sentinel-owned local rules; Ruff uses isolated default Python lint rules. Each tool reports its own `success`, `skipped`, or `failed` state; `partial`/`skipped` must never be presented as a clean scan. The bounded temporary source staging does not execute repository code. Every result remains `static_only`, with reproduction and verification unattempted. Review `rules/sentinel-security.yml` and the limited Ruff rule scope before relying on coverage.
 
 ## Example fixtures
 

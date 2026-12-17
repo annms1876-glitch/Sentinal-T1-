@@ -219,6 +219,34 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 
 **Known limitations / not implemented:**
 
-- The ruleset is deliberately narrow and covers only three patterns in Python/JavaScript/TypeScript. No Gitleaks, OSV-Scanner, Trivy, Ruff, dependency inventory, persistence, fingerprints/deduplication, raw artifact storage, runtime sandbox, reproduction, or verification pipeline is implemented.
+- The ruleset is deliberately narrow and covers only three patterns in Python/JavaScript/TypeScript. At the Task 8 milestone, Ruff was not yet implemented; Task 9 adds it. Gitleaks, OSV-Scanner, Trivy, dependency inventory, persistence, fingerprints/deduplication, raw artifact storage, runtime sandbox, reproduction, and verification remain unimplemented.
 - Repository code is read and copied into a temporary staging directory for static analysis. This is not a high-assurance isolation boundary for a hostile Semgrep binary or local host; Semgrep itself is an external prerequisite and its version is not pinned by the project.
 - No finding on the real repository does not establish absence of vulnerabilities. Findings require manual review and remain static-only.
+
+## Task 9 — second scanner adapter and focused UX improvements
+
+**Status:** complete and pushed
+
+**Spec alignment:** Continues the Phase 4 deterministic-scanner pipeline and the initial scanner order in Section 7.2 by adding Ruff alongside Semgrep. It does not claim the complete vertical slice: Tree-sitter indexing and persistence remain absent.
+
+**Implemented:**
+
+- Added an optional bounded Ruff adapter for Python using an isolated temporary source copy, isolated Ruff defaults, explicit argv, no shell, a 120-second timeout, and 4 MiB output cap. Ruff findings are `static_only` and separately classified as `code_quality` rather than confirmed bugs.
+- Combined Semgrep and Ruff results in `scan`; per-tool availability and status are explicit. Missing tools or unsupported languages show `skipped`; a partial scan cannot be mistaken for full success. No test/build/install command from the target repository is run.
+- Added a test proving unavailable scanners are reported as skipped, and integration coverage for normalized Semgrep/Ruff findings plus the preinstall-script non-execution check.
+- Improved mobile navigation with an accessible toggle and close-on-navigation behavior, added keyboard arrow/Home/End operation and roving focus for workflow tabs, added visible focus styling, and clarified clipboard failure feedback.
+- Updated the page's build-status copy to reflect the real local scanner milestone and label unavailable/planned features accurately; updated README, canonical/Claude skill contract, schema, and progress log.
+
+**Validation performed:**
+
+- `npm test` — passed, 17 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+- Combined scan against this repository with Semgrep 1.190.0 and Ruff 0.17.8 — Semgrep succeeded over 6 supported files; Ruff was skipped because this repository has no Python files; overall status was correctly `partial`, with 0 findings. This is not a security-clean claim.
+- Real combined scanner run against a disposable Python fixture — Semgrep 1.190.0 and Ruff 0.17.8 both succeeded; Ruff reported `I001` and `F401` as static-only code-quality candidates. No fixture source was executed.
+- Scanner integration tests use mock binaries for deterministic output and prove neither project install scripts nor target source programs execute.
+- Browser preview loaded successfully at desktop width; console interaction confirmed mobile menu open/close state, keyboard ArrowRight tab selection, tab-panel labeling, and live clipboard status. No phone-width screenshot/emulation was performed.
+
+**Remaining / not checked:**
+
+- Tree-sitter indexing, Gitleaks, OSV-Scanner, Trivy, storage, pinned revisions, runtime sandbox, reproduction, patching, and verification are not implemented. No production-grade isolation or exhaustive detection claim is made.
