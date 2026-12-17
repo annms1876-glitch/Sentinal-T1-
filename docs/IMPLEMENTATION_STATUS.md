@@ -57,3 +57,5 @@ Implement the CLI/backend evidence contract from the CTO spec before connecting 
 ## Delivery note
 
 The managed Webdev project was committed and pushed to its canonical remote, and the production build declaration now points to `dist/`. The supplied GitHub checkout contains the same implementation in local commit `057eca4`; its fetch remote remains the user-provided GitHub URL, but the execution environment rewrote the push remote to the managed project and rejected the push as non-fast-forward. No force-push was attempted.
+
+The site copy was edited again to remove launch-page filler and replace slogan-like headings with direct descriptions of the workflow. The supplied GitHub repository is now pushed successfully on `main` at merge commit `3d6ee26`; the original GitHub root commit was preserved and no force-push was used.
