@@ -225,6 +225,9 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     const mockGitleaks = path.join(fakeBin, 'gitleaks');
     await writeFile(mockGitleaks, `#!${process.execPath}\nconst fs = require('node:fs'); const report = process.argv[process.argv.indexOf('--report-path') + 1]; fs.writeFileSync(report, JSON.stringify([{ File: 'src/example.js', StartLine: 1, EndLine: 1, RuleID: 'generic-api-key', Description: 'API key detected', Secret: 'SHOULD_BE_REDACTED' }]));\n`);
     await chmod(mockGitleaks, 0o755);
+    const mockOsv = path.join(fakeBin, 'osv-scanner');
+    await writeFile(mockOsv, `#!${process.execPath}\nconsole.log(JSON.stringify({ results: [] }));\n`);
+    await chmod(mockOsv, 0o755);
 
     const scanned = spawnSync(process.execPath, [cliPath, 'scan', target, '--json'], {
       cwd: repoPath,
@@ -238,7 +241,7 @@ test('scan normalizes Semgrep and Ruff findings without executing target project
     assert.equal(result.status, 'success');
     assert.equal(result.scanner_version, 'mock-semgrep');
     assert.equal(result.findings.length, 3);
-    assert.deepEqual(result.scanners.map(({ status }) => status), ['success', 'success', 'success']);
+    assert.deepEqual(result.scanners.map(({ status }) => status), ['success', 'success', 'success', 'success']);
     const semgrepFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Semgrep');
     const ruffFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Ruff');
     const gitleaksFinding = result.findings.find(({ detection_method }) => detection_method.source === 'Gitleaks');

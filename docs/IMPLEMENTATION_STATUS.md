@@ -345,3 +345,27 @@ The site copy was edited again to remove launch-page filler and replace slogan-l
 - Gitleaks is an optional external prerequisite and its version/rule-pack provenance is not yet captured from the binary.
 - Secret validity, ownership, rotation state, and exploitability are not verified.
 - OSV-Scanner, Trivy, raw artifact retention, and remote ingestion remain unimplemented.
+
+## Task 14 — bounded OSV-Scanner dependency analysis
+
+**Status:** tested
+
+**Implemented:**
+
+- Added an optional OSV-Scanner v2 adapter using `scan source --recursive --format json --verbosity error`.
+- Copies only bounded supported dependency manifests into a temporary directory; skips symlinks, avoids repository scripts, applies file/byte/output/timeout limits, and uses `shell: false`.
+- Normalizes OSV advisories as revision-ready `dependency` / `static_only` findings with advisory evidence and explicit reachability limitations.
+- Missing OSV-Scanner is reported as `skipped`; non-zero scanner execution is `failed`.
+- Added mocked OSV integration coverage alongside the existing scanner contract tests.
+
+**Validation performed:**
+
+- `npm test` — passed, 24 tests.
+- `npm run build` — passed with Vite 6.4.6.
+- `git diff --check` — passed.
+
+**Known limitations:**
+
+- OSV-Scanner is an optional external prerequisite; scanner database/network policy and tool-version provenance are not yet persisted.
+- Only dependency manifests are staged; no package installation or dependency resolution is performed by Sentinel.
+- Trivy and raw scanner artifact retention remain separate tasks.
